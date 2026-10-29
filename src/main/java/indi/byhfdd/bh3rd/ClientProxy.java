@@ -5,6 +5,7 @@ import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import indi.byhfdd.bh3rd.loader.ClientEffectLoader;
 import indi.byhfdd.bh3rd.loader.ClientGuiLoader;
+import indi.byhfdd.bh3rd.loader.ClientStigmataLoader;
 import indi.byhfdd.bh3rd.loader.RendererLoader;
 
 public class ClientProxy extends CommonProxy {
@@ -14,6 +15,7 @@ public class ClientProxy extends CommonProxy {
         super.preInit(event);
         RendererLoader.init();
         ClientEffectLoader.init();
+        ClientStigmataLoader.init();
     }
 
     @Override

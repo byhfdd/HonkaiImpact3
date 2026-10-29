@@ -20,6 +20,7 @@ import indi.byhfdd.bh3rd.loader.CrystalCurrencyLoader;
 import indi.byhfdd.bh3rd.loader.GuiLoader;
 import indi.byhfdd.bh3rd.loader.ItemLoader;
 import indi.byhfdd.bh3rd.loader.OreLoader;
+import indi.byhfdd.bh3rd.loader.StigmataLoader;
 import indi.byhfdd.bh3rd.loader.WeaponLoader;
 import net.minecraftforge.common.MinecraftForge;
 
@@ -33,6 +34,7 @@ public class CommonProxy {
         BlockLoader.init();
         CombatEffectLoader.init();
         CrystalCurrencyLoader.init();
+        StigmataLoader.init();
     }
 
     public void init(FMLInitializationEvent event) {
