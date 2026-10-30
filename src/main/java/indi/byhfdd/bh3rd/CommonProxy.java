@@ -22,6 +22,7 @@ import indi.byhfdd.bh3rd.loader.ItemLoader;
 import indi.byhfdd.bh3rd.loader.OreLoader;
 import indi.byhfdd.bh3rd.loader.StigmataLoader;
 import indi.byhfdd.bh3rd.loader.WeaponLoader;
+import indi.byhfdd.bh3rd.moon.MoonContent;
 import net.minecraftforge.common.MinecraftForge;
 
 public class CommonProxy {
@@ -32,6 +33,7 @@ public class CommonProxy {
         WeaponLoader.init();
         CardLoader.main();
         BlockLoader.init();
+        MoonContent.preInit(event);
         CombatEffectLoader.init();
         CrystalCurrencyLoader.init();
         StigmataLoader.init();
@@ -43,6 +45,7 @@ public class CommonProxy {
         ManaCraftTableRecipes.init();
         MetalCraftTableRecipes.init();
         AddRecipe.init();
+        MoonContent.init();
         CastingRecipes.init();
         BossStoreAdd.init();
         ManaGravityWellDataAdd.init();

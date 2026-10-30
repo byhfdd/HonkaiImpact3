@@ -7,6 +7,10 @@ import indi.byhfdd.bh3rd.loader.ClientEffectLoader;
 import indi.byhfdd.bh3rd.loader.ClientGuiLoader;
 import indi.byhfdd.bh3rd.loader.ClientStigmataLoader;
 import indi.byhfdd.bh3rd.loader.RendererLoader;
+import indi.byhfdd.bh3rd.moon.client.MoonClient;
+import indi.byhfdd.bh3rd.moon.machine.EntityMarkTwo;
+import indi.byhfdd.bh3rd.moon.robot.RenderMarkTwo;
+import cpw.mods.fml.client.registry.RenderingRegistry;
 
 public class ClientProxy extends CommonProxy {
 
@@ -21,6 +25,8 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void init(FMLInitializationEvent event) {
         super.init(event);
+        MoonClient.init();
+        RenderingRegistry.registerEntityRenderingHandler(EntityMarkTwo.class, new RenderMarkTwo());
     }
 
     @Override
