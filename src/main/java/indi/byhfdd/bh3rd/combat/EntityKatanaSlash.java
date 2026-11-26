@@ -4,6 +4,7 @@ import cpw.mods.fml.common.registry.IEntityAdditionalSpawnData;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
+import indi.byhfdd.bh3rd.network.ServerPlayers;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.monster.IMob;
@@ -131,9 +132,9 @@ public final class EntityKatanaSlash extends Entity implements IEntityAdditional
     }
 
     private boolean currentOwner() {
-        return owner != null && owner.worldObj == worldObj && owner.isEntityAlive()
+        return owner != null && owner.worldObj == worldObj && ServerPlayers.isOnline(owner)
             && owner.getHeldItem() == weapon && owner.getDistanceSqToEntity(this) < 64 * 64
-            && worldObj.getPlayerEntityByName(owner.getCommandSenderName()) == owner && KatanaEnchant.canAct(owner);
+            && KatanaEnchant.canAct(owner);
     }
 
     private boolean canParry(Entity projectile) {

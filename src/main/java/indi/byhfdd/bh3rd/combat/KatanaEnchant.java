@@ -5,11 +5,13 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import indi.byhfdd.bh3rd.network.KatanaEnchantNetwork;
+import indi.byhfdd.bh3rd.network.KatanaEnchantNetwork.ControlMessage;
 import indi.byhfdd.bh3rd.network.KatanaEnchantNetwork.StateMessage;
+import indi.byhfdd.bh3rd.network.ServerCommandQueue.Command;
+import indi.byhfdd.bh3rd.network.ServerPlayers;
 import indi.byhfdd.bh3rd.weapon.KatanaCore;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.entity.Entity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.MathHelper;
@@ -106,27 +108,33 @@ public final class KatanaEnchant {
 
     @SubscribeEvent
     public void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        List<EntityKatanaSlash> shots = SLASHES.remove(event.player.getUniqueID());
-        if (shots != null) for (EntityKatanaSlash shot : shots) shot.setDead();
-        interrupt(event.player.getUniqueID());
+        interrupt(event.player);
     }
 
     @SubscribeEvent
     public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        interrupt(event.player.getUniqueID());
+        interrupt(event.player);
         sync(event.player);
     }
 
     @SubscribeEvent
     public void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        interrupt(event.player.getUniqueID());
+        interrupt(event.player);
         sync(event.player);
     }
 
     @SubscribeEvent
     public void onDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        interrupt(event.player.getUniqueID());
+        interrupt(event.player);
         sync(event.player);
+    }
+
+    public static void resetServer() {
+        KatanaEnchantNetwork.clearCommands();
+        SESSIONS.clear();
+        TIMINGS.clear();
+        SLASHES.clear();
+        clock = 0;
     }
 
     @SubscribeEvent
@@ -159,19 +167,18 @@ public final class KatanaEnchant {
             if (shots.isEmpty()) iterator.remove();
         }
         for (int count = 0; count < 512; count++) {
-            KatanaEnchantNetwork.Command command = KatanaEnchantNetwork.pollCommand();
+            Command<EntityPlayerMP, ControlMessage> command = KatanaEnchantNetwork.pollCommand();
             if (command == null) break;
-            handle(command);
+            handle(command.player, command.message);
         }
         TIMINGS.entrySet().removeIf(entry -> entry.getValue().isReady(clock) && !SESSIONS.containsKey(entry.getKey()));
     }
 
-    private static void handle(KatanaEnchantNetwork.Command command) {
-        EntityPlayerMP player = command.player;
-        int slot = command.message.slot;
-        if (!isOnline(player) || slot != player.inventory.currentItem) return;
+    private static void handle(EntityPlayerMP player, ControlMessage command) {
+        int slot = command.slot;
+        if (!ServerPlayers.isOnline(player) || slot != player.inventory.currentItem) return;
         Session session = SESSIONS.get(player.getUniqueID());
-        if (command.message.action == KatanaEnchantNetwork.TOGGLE) {
+        if (command.action == KatanaEnchantNetwork.TOGGLE) {
             if (session != null) {
                 SESSIONS.remove(player.getUniqueID());
                 session.timing.finish(clock);
@@ -191,7 +198,6 @@ public final class KatanaEnchant {
         if (session == null || !session.timing.isActive(clock) || !session.isCurrent() || !canAct(player) || GreatswordSlam.isBusy(player)
             || player.openContainer != player.inventoryContainer || player.inventory.getItemStack() != null) return;
         List<EntityKatanaSlash> shots = SLASHES.computeIfAbsent(player.getUniqueID(), ignored -> new ArrayList<>());
-        shots.removeIf(KatanaEnchant::pruneSlash);
         // This is a live-entity resource bound, not a cadence timer; multiple clicks in one tick are accepted.
         if (shots.size() >= MAX_ACTIVE_SLASHES) return;
         int style = styleForShot(session.shot++);
@@ -207,9 +213,7 @@ public final class KatanaEnchant {
 
     private static boolean pruneSlash(EntityKatanaSlash slash) {
         if (slash.isDead) return true;
-        Entity owner = slash.worldObj == null ? null : slash.worldObj.getEntityByID(slash.getOwnerId());
-        if (!(owner instanceof EntityPlayerMP) || !isOnline((EntityPlayerMP) owner)
-            || owner.worldObj != slash.worldObj
+        if (slash.worldObj == null
             || !slash.worldObj.getChunkProvider().chunkExists(MathHelper.floor_double(slash.posX) >> 4,
                 MathHelper.floor_double(slash.posZ) >> 4)) {
             slash.setDead();
@@ -218,23 +222,23 @@ public final class KatanaEnchant {
         return false;
     }
 
-    private static boolean isOnline(EntityPlayerMP player) {
-        return player != null && player.worldObj != null && player.isEntityAlive()
-            && player.worldObj.getPlayerEntityByName(player.getCommandSenderName()) == player;
-    }
-
     private static void publish(Session session, boolean enabled, boolean pulse, int style) {
+        if (session.player.worldObj != session.world) return;
         StateMessage message = message(session.player, session.slot, enabled);
         message.pulse = pulse;
         message.style = style;
         KatanaEnchantNetwork.broadcast(session.player, message);
     }
 
-    private static void interrupt(UUID playerId) {
+    private static void interrupt(EntityPlayer player) {
+        KatanaEnchantNetwork.discardCommands(player);
+        UUID playerId = player.getUniqueID();
+        List<EntityKatanaSlash> shots = SLASHES.remove(playerId);
+        if (shots != null) for (EntityKatanaSlash shot : shots) shot.setDead();
         Session session = SESSIONS.remove(playerId);
         if (session != null) {
             session.timing.finish(clock);
-            publish(session, false, false, 0);
+            if (session.player == player) publish(session, false, false, 0);
         }
     }
 
@@ -263,7 +267,7 @@ public final class KatanaEnchant {
             this.timing = timing;
         }
         private boolean isCurrent() {
-            return isOnline(player) && player.worldObj == world && player.getHeldItem() == weapon
+            return player.worldObj == world && ServerPlayers.isOnline(player) && player.getHeldItem() == weapon
                 && player.inventory.currentItem == slot && weapon.getItem() instanceof KatanaCore;
         }
     }

@@ -15,7 +15,7 @@ public final class CombatEffectsNetwork {
 
     private static final int MAX_PENDING_HITS = 256;
     private static final double VIEW_DISTANCE = 48.0D;
-    private static final Queue<HitEffectMessage> CLIENT_HITS = new ArrayBlockingQueue<>(MAX_PENDING_HITS);
+    private static final Queue<ClientPacket<HitEffectMessage>> CLIENT_HITS = new ArrayBlockingQueue<>(MAX_PENDING_HITS);
     private static SimpleNetworkWrapper channel;
 
     private CombatEffectsNetwork() {}
@@ -39,11 +39,11 @@ public final class CombatEffectsNetwork {
     }
 
     /** Call from the client tick, and discard messages for any other dimension. */
-    public static HitEffectMessage pollClientHit() {
+    public static ClientPacket<HitEffectMessage> pollClientHit() {
         return CLIENT_HITS.poll();
     }
 
-    /** Call when the client world changes or disconnects, so queued visuals cannot cross worlds. */
+    /** Release queued visuals while disconnected. */
     public static void clearClientHits() {
         CLIENT_HITS.clear();
     }
@@ -53,7 +53,7 @@ public final class CombatEffectsNetwork {
         @Override
         public IMessage onMessage(HitEffectMessage message, MessageContext context) {
             if (context.side != Side.CLIENT || !message.isValid()) return null;
-            CLIENT_HITS.offer(message);
+            CLIENT_HITS.offer(new ClientPacket<>(message, context.netHandler));
             return null;
         }
     }

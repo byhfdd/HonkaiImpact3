@@ -3,16 +3,15 @@ package indi.byhfdd.bh3rd.shop;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import indi.byhfdd.bh3rd.currency.CrystalWallet;
+import indi.byhfdd.bh3rd.inventory.PlayerInventoryContainer;
 import indi.byhfdd.bh3rd.loader.BlockLoader;
 import indi.byhfdd.bh3rd.loader.ItemLoader;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.inventory.Container;
 import net.minecraft.inventory.ICrafting;
-import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 
-public class ContainerCrystalShop extends Container {
+public class ContainerCrystalShop extends PlayerInventoryContainer {
 
     public static final int GUI_ID = 0;
     public static final int PRICE = CrystalShopTrade.PRICE;
@@ -48,14 +47,7 @@ public class ContainerCrystalShop extends Container {
         this.x = x;
         this.y = y;
         this.z = z;
-        for (int row = 0; row < 3; row++) {
-            for (int column = 0; column < 9; column++) {
-                addSlotToContainer(new Slot(player.inventory, column + row * 9 + 9, 44 + column * 18, 145 + row * 18));
-            }
-        }
-        for (int column = 0; column < 9; column++) {
-            addSlotToContainer(new Slot(player.inventory, column, 44 + column * 18, 203));
-        }
+        addPlayerInventory(player.inventory, 44, 145, 203);
         if (!world.isRemote) {
             refreshShop();
         }
@@ -212,29 +204,4 @@ public class ContainerCrystalShop extends Container {
             && player.getDistanceSq(x + 0.5D, y + 0.5D, z + 0.5D) <= 64.0D;
     }
 
-    @Override
-    public ItemStack transferStackInSlot(EntityPlayer player, int index) {
-        if (index < 0 || index >= inventorySlots.size()) {
-            return null;
-        }
-        Slot slot = inventorySlots.get(index);
-        if (!slot.getHasStack()) {
-            return null;
-        }
-        ItemStack stack = slot.getStack();
-        ItemStack original = stack.copy();
-        if (index < 27 ? !mergeItemStack(stack, 27, 36, false) : !mergeItemStack(stack, 0, 27, false)) {
-            return null;
-        }
-        if (stack.stackSize == 0) {
-            slot.putStack(null);
-        } else {
-            slot.onSlotChanged();
-        }
-        if (stack.stackSize == original.stackSize) {
-            return null;
-        }
-        slot.onPickupFromSlot(player, stack);
-        return original;
-    }
 }

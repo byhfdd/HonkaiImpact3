@@ -7,9 +7,11 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import indi.byhfdd.bh3rd.client.effect.MeleeHitEffects;
 import indi.byhfdd.bh3rd.combat.MeleeAttackRules;
+import indi.byhfdd.bh3rd.network.ClientPacket;
 import indi.byhfdd.bh3rd.network.CombatEffectsNetwork;
 import indi.byhfdd.bh3rd.network.HitEffectMessage;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.world.World;
 
 /** Client main-thread delivery for visual-only network messages. */
@@ -17,7 +19,6 @@ import net.minecraft.world.World;
 public final class ClientEffectLoader {
 
     private static boolean initialized;
-    private World currentWorld;
 
     private ClientEffectLoader() {}
 
@@ -29,21 +30,21 @@ public final class ClientEffectLoader {
 
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
-        MeleeAttackRules.setLocalPlayer(Minecraft.getMinecraft().thePlayer);
+        Minecraft mc = Minecraft.getMinecraft();
+        MeleeAttackRules.setLocalPlayer(mc.thePlayer);
         if (event.phase != TickEvent.Phase.END) return;
-        World world = Minecraft.getMinecraft().theWorld;
-        if (world != currentWorld) {
-            currentWorld = world;
-            CombatEffectsNetwork.clearClientHits();
-        }
-        if (world == null) {
+        NetHandlerPlayClient connection = mc.getNetHandler();
+        World world = mc.theWorld;
+        if (connection == null) {
             CombatEffectsNetwork.clearClientHits();
             return;
         }
+        if (world == null) return;
         for (int i = 0; i < 64; i++) {
-            HitEffectMessage hit = CombatEffectsNetwork.pollClientHit();
-            if (hit == null) break;
-            if (hit.dimensionId == world.provider.dimensionId) {
+            ClientPacket<HitEffectMessage> packet = CombatEffectsNetwork.pollClientHit();
+            if (packet == null) break;
+            HitEffectMessage hit = packet.message;
+            if (packet.connection == connection && hit.dimensionId == world.provider.dimensionId) {
                 MeleeHitEffects.spawn(world, hit.targetEntityId, hit.hitX, hit.hitY, hit.hitZ, hit.attackerYaw, hit.seed);
             }
         }

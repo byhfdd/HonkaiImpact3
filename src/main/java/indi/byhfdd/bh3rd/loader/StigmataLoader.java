@@ -45,6 +45,12 @@ public final class StigmataLoader {
 
     @SubscribeEvent
     public void onDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        StigmataNetwork.discardOpenRequests(event.player);
         StigmataNetwork.sync(event.player);
+    }
+
+    @SubscribeEvent
+    public void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        StigmataNetwork.discardOpenRequests(event.player);
     }
 }

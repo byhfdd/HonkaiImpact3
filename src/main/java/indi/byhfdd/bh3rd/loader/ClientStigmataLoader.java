@@ -6,6 +6,7 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import indi.byhfdd.bh3rd.item.AccessoryCore;
+import indi.byhfdd.bh3rd.network.ClientPacket;
 import indi.byhfdd.bh3rd.network.StigmataNetwork;
 import indi.byhfdd.bh3rd.stigmata.StigmataInventory;
 import net.minecraft.client.Minecraft;
@@ -62,7 +63,7 @@ public final class ClientStigmataLoader {
             StigmataNetwork.clearClientSync();
             return;
         }
-        StigmataNetwork.PendingSync pending = StigmataNetwork.peekClientSync();
+        ClientPacket<StigmataNetwork.SlotSyncMessage> pending = StigmataNetwork.peekClientSync();
         if (pending == null) return;
         if (pending.connection != mc.getNetHandler()) {
             StigmataNetwork.discardClientSync(pending);

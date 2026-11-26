@@ -47,7 +47,7 @@ public class StigmataNetworkTest {
 
         assertNull(new StigmataNetwork.SyncHandler().onMessage(message, context(connection, Side.CLIENT)));
 
-        StigmataNetwork.PendingSync pending = StigmataNetwork.peekClientSync();
+        ClientPacket<StigmataNetwork.SlotSyncMessage> pending = StigmataNetwork.peekClientSync();
         assertNotNull(pending);
         assertSame(message, pending.message);
         assertSame(connection, pending.connection);
@@ -58,12 +58,12 @@ public class StigmataNetworkTest {
         StigmataNetwork.SyncHandler handler = new StigmataNetwork.SyncHandler();
         MessageContext context = context(new TestConnection(), Side.CLIENT);
         handler.onMessage(new StigmataNetwork.SlotSyncMessage(0, 100, null), context);
-        StigmataNetwork.PendingSync previous = StigmataNetwork.peekClientSync();
+        ClientPacket<StigmataNetwork.SlotSyncMessage> previous = StigmataNetwork.peekClientSync();
         StigmataNetwork.SlotSyncMessage latest = new StigmataNetwork.SlotSyncMessage(-1, 101, null);
         handler.onMessage(latest, context);
 
         StigmataNetwork.discardClientSync(previous);
-        StigmataNetwork.PendingSync pending = StigmataNetwork.peekClientSync();
+        ClientPacket<StigmataNetwork.SlotSyncMessage> pending = StigmataNetwork.peekClientSync();
         assertNotNull(pending);
         assertSame(latest, pending.message);
         StigmataNetwork.discardClientSync(pending);

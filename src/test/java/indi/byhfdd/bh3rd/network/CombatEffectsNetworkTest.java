@@ -6,7 +6,9 @@ import static org.junit.Assert.assertSame;
 
 import java.lang.reflect.Constructor;
 
+import net.minecraft.network.EnumConnectionState;
 import net.minecraft.network.INetHandler;
+import net.minecraft.util.IChatComponent;
 
 import org.junit.After;
 import org.junit.Before;
@@ -37,7 +39,9 @@ public class CombatEffectsNetworkTest {
     public void handsAValidClientMessageToTheTickQueue() {
         HitEffectMessage message = message(1);
         assertNull(handler.onMessage(message, clientContext));
-        assertSame(message, CombatEffectsNetwork.pollClientHit());
+        ClientPacket<HitEffectMessage> hit = CombatEffectsNetwork.pollClientHit();
+        assertSame(message, hit.message);
+        assertSame(clientContext.netHandler, hit.connection);
         assertNull(CombatEffectsNetwork.pollClientHit());
     }
 
@@ -63,7 +67,7 @@ public class CombatEffectsNetworkTest {
             handler.onMessage(message(id), clientContext);
         }
         for (int id = 0; id < 256; id++) {
-            assertEquals(id, CombatEffectsNetwork.pollClientHit().targetEntityId);
+            assertEquals(id, CombatEffectsNetwork.pollClientHit().message.targetEntityId);
         }
         assertNull(CombatEffectsNetwork.pollClientHit());
     }
@@ -76,7 +80,7 @@ public class CombatEffectsNetworkTest {
 
         HitEffectMessage nextWorldHit = message(2);
         handler.onMessage(nextWorldHit, clientContext);
-        assertSame(nextWorldHit, CombatEffectsNetwork.pollClientHit());
+        assertSame(nextWorldHit, CombatEffectsNetwork.pollClientHit().message);
     }
 
     private static HitEffectMessage message(int targetEntityId) {
@@ -85,10 +89,18 @@ public class CombatEffectsNetworkTest {
 
     private static MessageContext context(Side side) throws ReflectiveOperationException {
         // Forge 1.7.10 exposes the receiving side publicly, but its context constructor is package-private.
-        // The handler only reads that side; no live connection or Minecraft world is needed for these tests.
         Constructor<MessageContext> constructor = MessageContext.class
             .getDeclaredConstructor(INetHandler.class, Side.class);
         constructor.setAccessible(true);
-        return constructor.newInstance(null, side);
+        return constructor.newInstance(new INetHandler() {
+            @Override
+            public void onDisconnect(IChatComponent reason) {}
+
+            @Override
+            public void onConnectionStateTransition(EnumConnectionState oldState, EnumConnectionState newState) {}
+
+            @Override
+            public void onNetworkTick() {}
+        }, side);
     }
 }

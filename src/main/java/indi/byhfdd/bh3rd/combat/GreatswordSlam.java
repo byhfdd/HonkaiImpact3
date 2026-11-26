@@ -5,7 +5,10 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import indi.byhfdd.bh3rd.network.GreatswordSlamNetwork;
+import indi.byhfdd.bh3rd.network.GreatswordSlamNetwork.ControlMessage;
 import indi.byhfdd.bh3rd.network.GreatswordSlamNetwork.StateMessage;
+import indi.byhfdd.bh3rd.network.ServerCommandQueue.Command;
+import indi.byhfdd.bh3rd.network.ServerPlayers;
 import indi.byhfdd.bh3rd.weapon.SwordCore;
 import indi.byhfdd.bh3rd.weapon.HammerCore;
 import net.minecraft.entity.player.EntityPlayer;
@@ -35,7 +38,12 @@ public final class GreatswordSlam {
 
     public static boolean isBusy(EntityPlayer player) {
         return player.worldObj.isRemote ? player == clientPlayer && clientBusy
-            : SESSIONS.containsKey(player.getUniqueID()) || LanceRush.isBusy(player);
+            : hasSession(player) || LanceRush.isBusy(player);
+    }
+
+    private static boolean hasSession(EntityPlayer player) {
+        Session session = SESSIONS.get(player.getUniqueID());
+        return session != null && session.player == player && session.world == player.worldObj;
     }
 
     public static void setClientBusy(EntityPlayer player, boolean busy) {
@@ -55,9 +63,31 @@ public final class GreatswordSlam {
 
     @SubscribeEvent
     public void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        LanceRush.logout(event.player);
-        Session session = SESSIONS.remove(event.player.getUniqueID());
-        if (session != null) send(session, GreatswordSlamNetwork.CANCEL);
+        interrupt(event.player);
+    }
+
+    @SubscribeEvent
+    public void onDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        interrupt(event.player);
+    }
+
+    @SubscribeEvent
+    public void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        interrupt(event.player);
+    }
+
+    public static void resetServer() {
+        GreatswordSlamNetwork.clearCommands();
+        SESSIONS.clear();
+        COOLDOWNS.clear();
+        LanceRush.resetServer();
+    }
+
+    private void interrupt(EntityPlayer player) {
+        GreatswordSlamNetwork.discardCommands(player);
+        LanceRush.interrupt(player);
+        Session session = SESSIONS.remove(player.getUniqueID());
+        if (session != null && session.player == player) send(session, GreatswordSlamNetwork.CANCEL);
     }
 
     @SubscribeEvent
@@ -65,23 +95,9 @@ public final class GreatswordSlam {
         if (event.phase != TickEvent.Phase.END) return;
         clock++;
         for (int count = 0; count < 256; count++) {
-            GreatswordSlamNetwork.Command command = GreatswordSlamNetwork.pollCommand();
+            Command<EntityPlayerMP, ControlMessage> command = GreatswordSlamNetwork.pollCommand();
             if (command == null) break;
-            EntityPlayerMP player = command.player;
-            ItemStack held = player.getHeldItem();
-            boolean lance = held != null && held.getItem() instanceof HammerCore;
-            if (SESSIONS.containsKey(player.getUniqueID())) {
-                if (lance && command.message.action == GreatswordSlamNetwork.START) {
-                    GreatswordSlamNetwork.reply(player, new StateMessage(player, GreatswordSlamNetwork.CANCEL,
-                        command.message.sequence, player.rotationYaw, 0, GreatswordSlamNetwork.LANCE));
-                } else handle(command);
-            } else if (LanceRush.isBusy(player)) {
-                if (!lance && command.message.action == GreatswordSlamNetwork.START) {
-                    GreatswordSlamNetwork.reply(player, new StateMessage(player, GreatswordSlamNetwork.CANCEL,
-                        command.message.sequence, player.rotationYaw, remaining(player)));
-                } else LanceRush.handle(command, clock);
-            } else if (lance) LanceRush.handle(command, clock);
-            else handle(command);
+            if (ServerPlayers.isOnline(command.player)) route(command.player, command.message);
         }
         Iterator<Map.Entry<UUID, Session>> iterator = SESSIONS.entrySet().iterator();
         while (iterator.hasNext()) {
@@ -111,17 +127,28 @@ public final class GreatswordSlam {
         LanceRush.tick(clock);
     }
 
-    private void handle(GreatswordSlamNetwork.Command command) {
-        EntityPlayerMP player = command.player;
-        GreatswordSlamNetwork.ControlMessage message = command.message;
+    private void route(EntityPlayerMP player, ControlMessage message) {
+        if (message.action == GreatswordSlamNetwork.START) {
+            ItemStack held = player.getHeldItem();
+            if (held != null && held.getItem() instanceof HammerCore) LanceRush.handle(player, message, clock, hasSession(player));
+            else handle(player, message, LanceRush.isBusy(player));
+        } else if (LanceRush.isBusy(player)) {
+            LanceRush.handle(player, message, clock, false);
+        } else {
+            handle(player, message, false);
+        }
+    }
+
+    private void handle(EntityPlayerMP player, ControlMessage message, boolean otherSkillActive) {
         Session current = SESSIONS.get(player.getUniqueID());
         if (message.action == GreatswordSlamNetwork.START) {
             if (current != null) return;
             ItemStack held = player.getHeldItem();
-            if (remaining(player) > 0 || !isOnline(player) || player instanceof FakePlayer
+            if (otherSkillActive || remaining(player) > 0 || player instanceof FakePlayer
                 || !player.onGround || player.openContainer != player.inventoryContainer || player.isUsingItem()
                 || message.slot != player.inventory.currentItem || held == null || !(held.getItem() instanceof SwordCore)
-                || !MMM.canUpdate(player) || !MeleeAttackRules.canAttack(player) || !canUseWeapon(player)) {
+                || !Float.isFinite(player.rotationYaw) || !MMM.canUpdate(player)
+                || !MeleeAttackRules.canAttack(player) || !canUseWeapon(player)) {
                 GreatswordSlamNetwork.reply(player,
                     new StateMessage(player, GreatswordSlamNetwork.CANCEL, message.sequence, player.rotationYaw, remaining(player)));
                 return;
@@ -139,6 +166,7 @@ public final class GreatswordSlam {
                 }
             } else if (current.sequence.phase() == GreatswordSlamSequence.CHARGING) {
                 if (!current.isCurrent() || !MeleeAttackRules.canAttack(player) || !MMM.canUpdate(player)
+                    || !Float.isFinite(player.rotationYaw)
                     || !current.sequence.release(clock)) {
                     SESSIONS.remove(player.getUniqueID());
                     send(current, GreatswordSlamNetwork.CANCEL);
@@ -158,12 +186,8 @@ public final class GreatswordSlam {
     }
 
     private void send(Session session, byte phase) {
+        if (session.player.worldObj != session.world) return;
         GreatswordSlamNetwork.broadcast(new StateMessage(session.player, phase, session.id, session.yaw, remaining(session.player)));
-    }
-
-    private static boolean isOnline(EntityPlayerMP player) {
-        return player.worldObj != null && player.isEntityAlive()
-            && player.worldObj.getPlayerEntityByName(player.getCommandSenderName()) == player;
     }
 
     private static boolean canUseWeapon(EntityPlayer player) {
@@ -190,7 +214,7 @@ public final class GreatswordSlam {
         }
 
         private boolean isCurrent() {
-            return isOnline(player) && player.worldObj == world && player.onGround
+            return player.worldObj == world && ServerPlayers.isOnline(player) && player.onGround
                 && player.inventory.currentItem == slot && player.getHeldItem() == weapon
                 && player.openContainer == player.inventoryContainer && !player.isUsingItem();
         }

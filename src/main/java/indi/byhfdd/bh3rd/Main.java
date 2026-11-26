@@ -6,7 +6,11 @@ import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartingEvent;
+import cpw.mods.fml.common.event.FMLServerStoppedEvent;
+import indi.byhfdd.bh3rd.combat.GreatswordSlam;
+import indi.byhfdd.bh3rd.combat.KatanaEnchant;
 import indi.byhfdd.bh3rd.moon.CommandNewAtra;
+import indi.byhfdd.bh3rd.network.StigmataNetwork;
 
 @Mod(
     modid = Main.MODID,
@@ -44,6 +48,13 @@ public class Main {
     @Mod.EventHandler
     public void serverStarting(FMLServerStartingEvent event) {
         event.registerServerCommand(new CommandNewAtra());
+    }
+
+    @Mod.EventHandler
+    public void serverStopped(FMLServerStoppedEvent event) {
+        GreatswordSlam.resetServer();
+        KatanaEnchant.resetServer();
+        StigmataNetwork.clearOpenRequests();
     }
 
 }

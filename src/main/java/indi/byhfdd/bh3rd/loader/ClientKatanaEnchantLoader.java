@@ -12,6 +12,7 @@ import indi.byhfdd.bh3rd.client.effect.RenderKatanaSlash;
 import indi.byhfdd.bh3rd.combat.EntityKatanaSlash;
 import indi.byhfdd.bh3rd.combat.KatanaEnchant;
 import indi.byhfdd.bh3rd.combat.KatanaEnchantSequence;
+import indi.byhfdd.bh3rd.network.ClientPacket;
 import indi.byhfdd.bh3rd.network.KatanaEnchantNetwork;
 import indi.byhfdd.bh3rd.weapon.KatanaCore;
 import net.minecraft.client.Minecraft;
@@ -105,7 +106,7 @@ public final class ClientKatanaEnchantLoader {
         }
         if (!mc.isGamePaused()) ticks++;
         for (int count = 0; count < 256; count++) {
-            KatanaEnchantNetwork.PendingState pending = KatanaEnchantNetwork.pollState();
+            ClientPacket<KatanaEnchantNetwork.StateMessage> pending = KatanaEnchantNetwork.pollState();
             if (pending == null) break;
             if (pending.connection != mc.getNetHandler() || pending.message.dimension != world.provider.dimensionId) continue;
             Entity entity = world.getEntityByID(pending.message.entityId);

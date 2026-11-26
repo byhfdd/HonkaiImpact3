@@ -8,6 +8,7 @@ import cpw.mods.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import cpw.mods.fml.relauncher.Side;
 import io.netty.buffer.ByteBuf;
 import indi.byhfdd.bh3rd.combat.KatanaEnchantSequence;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 
 import java.util.Queue;
@@ -18,8 +19,8 @@ public final class KatanaEnchantNetwork {
 
     public static final byte TOGGLE = 0;
     public static final byte SHOOT = 1;
-    private static final Queue<Command> COMMANDS = new ArrayBlockingQueue<>(512);
-    private static final Queue<PendingState> STATES = new ArrayBlockingQueue<>(512);
+    private static final ServerCommandQueue<EntityPlayerMP, ControlMessage> COMMANDS = new ServerCommandQueue<>(512, 32);
+    private static final Queue<ClientPacket<StateMessage>> STATES = new ArrayBlockingQueue<>(512);
     private static SimpleNetworkWrapper channel;
 
     private KatanaEnchantNetwork() {}
@@ -39,8 +40,15 @@ public final class KatanaEnchantNetwork {
         if (channel != null && message.isValid()) channel.sendToServer(message);
     }
 
-    public static Command pollCommand() { return COMMANDS.poll(); }
-    public static PendingState pollState() { return STATES.poll(); }
+    public static ServerCommandQueue.Command<EntityPlayerMP, ControlMessage> pollCommand() {
+        return COMMANDS.poll();
+    }
+
+    public static void discardCommands(EntityPlayer player) {
+        if (player instanceof EntityPlayerMP) COMMANDS.discard((EntityPlayerMP) player);
+    }
+    public static void clearCommands() { COMMANDS.clear(); }
+    public static ClientPacket<StateMessage> pollState() { return STATES.poll(); }
     public static void clearStates() { STATES.clear(); }
 
     public static void broadcast(EntityPlayerMP player, StateMessage message) {
@@ -68,17 +76,11 @@ public final class KatanaEnchantNetwork {
         public void toBytes(ByteBuf buffer) { buffer.writeByte(action); buffer.writeByte(slot); }
     }
 
-    public static final class Command {
-        public final EntityPlayerMP player;
-        public final ControlMessage message;
-        private Command(EntityPlayerMP player, ControlMessage message) { this.player = player; this.message = message; }
-    }
-
     public static final class ControlHandler implements IMessageHandler<ControlMessage, IMessage> {
         @Override
         public IMessage onMessage(ControlMessage message, MessageContext context) {
             if (context.side == Side.SERVER && message.isValid()) {
-                COMMANDS.offer(new Command(context.getServerHandler().playerEntity, message));
+                COMMANDS.offer(context.getServerHandler().playerEntity, message);
             }
             return null;
         }
@@ -130,16 +132,10 @@ public final class KatanaEnchantNetwork {
         }
     }
 
-    public static final class PendingState {
-        public final StateMessage message;
-        public final Object connection;
-        private PendingState(StateMessage message, Object connection) { this.message = message; this.connection = connection; }
-    }
-
     public static final class StateHandler implements IMessageHandler<StateMessage, IMessage> {
         @Override
         public IMessage onMessage(StateMessage message, MessageContext context) {
-            if (context.side == Side.CLIENT && message.isValid()) STATES.offer(new PendingState(message, context.netHandler));
+            if (context.side == Side.CLIENT && message.isValid()) STATES.offer(new ClientPacket<>(message, context.netHandler));
             return null;
         }
     }

@@ -66,6 +66,15 @@ public class MoonBaseDataTest {
     }
 
     @Test
+    public void terminalReceivesFullLoadThroughSignedWindowProperties() {
+        for (int load : new int[] { 30001, 32768, 65535, 65536, 1000000 }) {
+            short low = (short) load;
+            short high = (short) (load >>> 16);
+            assertEquals(load, ContainerMoonMachine.combineLoad(low, high));
+        }
+    }
+
+    @Test
     public void recallingAnUnloadedRobotInvalidatesTheOldPersistedCopy() {
         MoonBaseData data = new MoonBaseData();
         data.bindRobot("owner", "old-drone");

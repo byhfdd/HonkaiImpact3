@@ -48,9 +48,10 @@ public class TileMoonMachine extends TileEntity {
     }
 
     public boolean usable(EntityPlayer player) {
-        return worldObj != null && !isInvalid() && worldObj.getTileEntity(xCoord, yCoord, zCoord) == this
-            && player.worldObj == worldObj
-            && player.getDistanceSq(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D) <= 64.0D;
+        return worldObj != null && !isInvalid() && player.worldObj == worldObj
+            && player.getDistanceSq(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D) <= 64.0D
+            && worldObj.blockExists(xCoord, yCoord, zCoord)
+            && worldObj.getTileEntity(xCoord, yCoord, zCoord) == this;
     }
 
     public void perform(EntityPlayer player, int action) {
@@ -400,14 +401,23 @@ public class TileMoonMachine extends TileEntity {
         if (trialState != 0) cancelTrial();
     }
 
-    public int[] status(EntityPlayer player) {
+    void readStatus(EntityPlayer player, int[] status) {
         MoonBaseData data = MoonBaseData.get(worldObj);
-        return new int[] { type(), data.getLevel(), Math.min(30000, data.getLoad()), data.getWorkshopLevel(), repaired ? 1 : 0,
-            data.salvageRemaining(worldObj.provider.dimensionId, xCoord, zCoord), (ticksLeft + 19) / 20, pendingBlanks,
-            trialState, trialWave, trialMobs.size(), data.commissionsRemaining(player.getUniqueID().toString(),
-                worldObj.getTotalWorldTime() / 24000L),
-            (int) Math.min(30000L,
-                Math.max(0L, (data.challengeReadyAt(player.getUniqueID().toString()) - worldObj.getTotalWorldTime()) / 20L)) };
+        String playerId = player.getUniqueID().toString();
+        long time = worldObj.getTotalWorldTime();
+        status[0] = type();
+        status[1] = data.getLevel();
+        status[2] = data.getLoad();
+        status[3] = data.getWorkshopLevel();
+        status[4] = repaired ? 1 : 0;
+        status[5] = data.salvageRemaining(worldObj.provider.dimensionId, xCoord, zCoord);
+        status[6] = (ticksLeft + 19) / 20;
+        status[7] = pendingBlanks;
+        status[8] = trialState;
+        status[9] = trialWave;
+        status[10] = trialMobs.size();
+        status[11] = data.commissionsRemaining(playerId, time / 24000L);
+        status[12] = (int) Math.min(30000L, Math.max(0L, (data.challengeReadyAt(playerId) - time) / 20L));
     }
 
     public void help(EntityPlayer player) {

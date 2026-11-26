@@ -10,6 +10,7 @@ public class MoonBaseData extends WorldSavedData {
     public static final String DATA_ID = "bh3rd_moon_base";
     public static final int MAX_LEVEL = 5;
     public static final int SALVAGE_LIMIT = 16;
+    private static final int[] UPGRADE_LOAD = { 0, 40, 140, 320, 640, 640 };
     private int level = 1;
     private int load;
     private int workshop;
@@ -46,8 +47,7 @@ public class MoonBaseData extends WorldSavedData {
     }
 
     public static int upgradeLoad(int level) {
-        int[] required = { 0, 40, 140, 320, 640, 640 };
-        return required[Math.max(0, Math.min(5, level))];
+        return UPGRADE_LOAD[Math.max(0, Math.min(MAX_LEVEL, level))];
     }
 
     public boolean canUpgrade() {

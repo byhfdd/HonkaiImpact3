@@ -1,7 +1,9 @@
 package indi.byhfdd.bh3rd.combat;
 
 import indi.byhfdd.bh3rd.network.GreatswordSlamNetwork;
+import indi.byhfdd.bh3rd.network.GreatswordSlamNetwork.ControlMessage;
 import indi.byhfdd.bh3rd.network.GreatswordSlamNetwork.StateMessage;
+import indi.byhfdd.bh3rd.network.ServerPlayers;
 import indi.byhfdd.bh3rd.weapon.HammerCore;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -32,25 +34,23 @@ public final class LanceRush {
     private LanceRush() {}
 
     public static boolean isBusy(EntityPlayer player) {
-        return player != null && player.worldObj != null && !player.worldObj.isRemote
-            && SESSIONS.containsKey(player.getUniqueID());
+        if (player == null || player.worldObj == null || player.worldObj.isRemote) return false;
+        Session session = SESSIONS.get(player.getUniqueID());
+        return session != null && session.player == player && session.world == player.worldObj;
     }
 
     /** Called by the common skill router, after it derives the skill from the held weapon/session. */
-    public static void handle(GreatswordSlamNetwork.Command command, long clock) {
+    static void handle(EntityPlayerMP player, ControlMessage message, long clock, boolean otherSkillActive) {
         currentClock = clock;
-        EntityPlayerMP player = command.player;
-        GreatswordSlamNetwork.ControlMessage message = command.message;
         Session current = SESSIONS.get(player.getUniqueID());
         if (message.action == GreatswordSlamNetwork.START) {
             if (current != null) return;
             ItemStack held = player.getHeldItem();
-            if (remaining(player) > 0 || GreatswordSlam.isBusy(player) || !isOnline(player)
-                || player instanceof FakePlayer || !canAct(player) || !isGrounded(player)
+            if (otherSkillActive || remaining(player) > 0 || player instanceof FakePlayer || !isGrounded(player)
                 || player.openContainer != player.inventoryContainer || player.isUsingItem()
                 || message.slot != player.inventory.currentItem || held == null
                 || !(held.getItem() instanceof HammerCore) || !Float.isFinite(player.rotationYaw)
-                || !MeleeAttackRules.canAttack(player)) {
+                || !canAct(player) || !MeleeAttackRules.canAttack(player)) {
                 GreatswordSlamNetwork.reply(player, packet(player, GreatswordSlamNetwork.CANCEL,
                     message.sequence, player.rotationYaw));
                 return;
@@ -120,9 +120,14 @@ public final class LanceRush {
         COOLDOWNS.entrySet().removeIf(entry -> entry.getValue() <= clock);
     }
 
-    public static void logout(EntityPlayer player) {
+    static void resetServer() {
+        SESSIONS.clear();
+        COOLDOWNS.clear();
+    }
+
+    static void interrupt(EntityPlayer player) {
         Session session = SESSIONS.remove(player.getUniqueID());
-        if (session == null) return;
+        if (session == null || session.player != player) return;
         stop(session);
         send(session, GreatswordSlamNetwork.CANCEL);
     }
@@ -137,11 +142,12 @@ public final class LanceRush {
     }
 
     private static void send(Session session, byte phase) {
+        if (session.player.worldObj != session.world) return;
         GreatswordSlamNetwork.broadcast(packet(session.player, phase, session.id, session.yaw));
     }
 
     private static void stop(Session session) {
-        if (!session.sequence.hasRushed()) return;
+        if (!session.sequence.hasRushed() || session.player.worldObj != session.world) return;
         // Cancel only the momentum owned by this skill. Gravity, jumping and other vertical physics remain native.
         session.player.motionX = 0;
         session.player.motionZ = 0;
@@ -153,11 +159,6 @@ public final class LanceRush {
 
     private static boolean isGrounded(EntityPlayer player) {
         return player.onGround && !player.isInWater() && player.ridingEntity == null;
-    }
-
-    private static boolean isOnline(EntityPlayerMP player) {
-        return player.worldObj != null && player.isEntityAlive()
-            && player.worldObj.getPlayerEntityByName(player.getCommandSenderName()) == player;
     }
 
     /** These conditions exclude attack cooldown, so one pulse's cooldown cannot interrupt the next movement tick. */
@@ -188,7 +189,7 @@ public final class LanceRush {
         }
 
         private boolean isCurrent() {
-            return isOnline(player) && player.worldObj == world && isGrounded(player)
+            return player.worldObj == world && ServerPlayers.isOnline(player) && isGrounded(player)
                 && player.inventory.currentItem == slot && player.getHeldItem() == weapon
                 && player.openContainer == player.inventoryContainer && !player.isUsingItem();
         }

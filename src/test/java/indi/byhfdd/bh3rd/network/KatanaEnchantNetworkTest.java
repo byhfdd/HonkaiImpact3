@@ -82,7 +82,7 @@ public class KatanaEnchantNetworkTest {
         assertNull(handler.onMessage(message, context(connection, Side.SERVER)));
         assertNull(KatanaEnchantNetwork.pollState());
         assertNull(handler.onMessage(message, context(connection, Side.CLIENT)));
-        KatanaEnchantNetwork.PendingState pending = KatanaEnchantNetwork.pollState();
+        ClientPacket<KatanaEnchantNetwork.StateMessage> pending = KatanaEnchantNetwork.pollState();
         assertSame(message, pending.message);
         assertSame(connection, pending.connection);
         assertNull(KatanaEnchantNetwork.pollState());

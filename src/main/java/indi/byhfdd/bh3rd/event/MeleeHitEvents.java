@@ -72,6 +72,10 @@ public final class MeleeHitEvents {
     @SubscribeEvent
     public void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
+        if (pendingHits.isEmpty()) {
+            attacks.clear();
+            return;
+        }
         Set<EntityLivingBase> displayed = Collections.newSetFromMap(new IdentityHashMap<EntityLivingBase, Boolean>());
         try {
             for (PendingHit hit : pendingHits) {

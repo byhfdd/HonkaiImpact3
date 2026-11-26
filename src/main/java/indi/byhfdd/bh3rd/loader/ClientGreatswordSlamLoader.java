@@ -16,6 +16,7 @@ import indi.byhfdd.bh3rd.combat.GreatswordSlamSequence;
 import indi.byhfdd.bh3rd.combat.MeleeAttackRules;
 import indi.byhfdd.bh3rd.combat.LanceRushSequence;
 import indi.byhfdd.bh3rd.combat.LanceRushStrike;
+import indi.byhfdd.bh3rd.network.ClientPacket;
 import indi.byhfdd.bh3rd.network.GreatswordSlamNetwork;
 import indi.byhfdd.bh3rd.weapon.SwordCore;
 import indi.byhfdd.bh3rd.weapon.HammerCore;
@@ -99,18 +100,17 @@ public final class ClientGreatswordSlamLoader {
             rushingActors.clear();
             Arrays.fill(cooldownUntil, ticks);
             GreatswordSlam.setClientBusy(mc.thePlayer, false);
-            GreatswordSlamNetwork.clearStates();
             GreatswordSlamAnimation.tick(world);
             LanceRushAnimation.tick(world);
         }
         if (world == null || mc.thePlayer == null || mc.getNetHandler() == null) {
-            GreatswordSlamNetwork.clearStates();
+            if (mc.getNetHandler() == null) GreatswordSlamNetwork.clearStates();
             GreatswordSlam.setClientBusy(null, false);
             return;
         }
         if (!mc.isGamePaused()) ticks++;
         for (int count = 0; count < 256; count++) {
-            GreatswordSlamNetwork.PendingState pending = GreatswordSlamNetwork.pollState();
+            ClientPacket<GreatswordSlamNetwork.StateMessage> pending = GreatswordSlamNetwork.pollState();
             if (pending == null) break;
             if (pending.connection == mc.getNetHandler() && pending.message.dimension == world.provider.dimensionId) {
                 apply(mc, pending.message);

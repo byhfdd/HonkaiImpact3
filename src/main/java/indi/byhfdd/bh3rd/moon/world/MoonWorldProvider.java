@@ -83,8 +83,9 @@ public final class MoonWorldProvider extends WorldProvider {
     public void updateWeather() {
         worldObj.getWorldInfo().setRaining(false);
         worldObj.getWorldInfo().setThundering(false);
-        worldObj.setRainStrength(0.0F);
-        worldObj.setThunderStrength(0.0F);
+        // Forge strips the weather strength setters from dedicated servers.
+        worldObj.prevRainingStrength = worldObj.rainingStrength = 0.0F;
+        worldObj.prevThunderingStrength = worldObj.thunderingStrength = 0.0F;
     }
 
     @Override

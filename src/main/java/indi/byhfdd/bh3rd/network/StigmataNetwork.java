@@ -11,6 +11,7 @@ import indi.byhfdd.bh3rd.Main;
 import indi.byhfdd.bh3rd.stigmata.ContainerStigmata;
 import indi.byhfdd.bh3rd.stigmata.StigmataInventory;
 import io.netty.buffer.ByteBuf;
+import indi.byhfdd.bh3rd.network.ServerCommandQueue.Command;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
@@ -19,17 +20,15 @@ import project.studio.manametalmod.MMM;
 import project.studio.manametalmod.entity.nbt.ManaMetalModRoot;
 import project.studio.manametalmod.inventory.ContainerManaItem;
 
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicReference;
 
 /** Handlers queue work so windows and equipment change only on the game thread. */
 public final class StigmataNetwork {
 
-    private static final ConcurrentMap<UUID, OpenRequest> OPEN_REQUESTS = new ConcurrentHashMap<>();
-    private static final AtomicReference<PendingSync> CLIENT_SYNC = new AtomicReference<>();
+    private static final int MAX_OPEN_REQUESTS = 256;
+    private static final ServerCommandQueue<EntityPlayerMP, OpenMessage> OPEN_REQUESTS =
+        new ServerCommandQueue<>(MAX_OPEN_REQUESTS, 1);
+    private static final AtomicReference<ClientPacket<SlotSyncMessage>> CLIENT_SYNC = new AtomicReference<>();
     private static SimpleNetworkWrapper channel;
 
     private StigmataNetwork() {}
@@ -46,15 +45,14 @@ public final class StigmataNetwork {
     }
 
     public static void processOpenRequests() {
-        for (Map.Entry<UUID, OpenRequest> entry : OPEN_REQUESTS.entrySet()) {
-            OpenRequest request = entry.getValue();
-            if (!OPEN_REQUESTS.remove(entry.getKey(), request)) continue;
+        for (int count = 0; count < MAX_OPEN_REQUESTS; count++) {
+            Command<EntityPlayerMP, OpenMessage> request = OPEN_REQUESTS.poll();
+            if (request == null) break;
             EntityPlayerMP player = request.player;
             // Only the native equipment window may open this screen; ignore delayed requests after it closes.
-            if (!player.isEntityAlive() || player.worldObj == null
-                || player.worldObj.getPlayerEntityByName(player.getCommandSenderName()) != player
+            if (!ServerPlayers.isOnline(player)
                 || !(player.openContainer instanceof ContainerManaItem)
-                || player.openContainer.windowId != request.windowId
+                || player.openContainer.windowId != request.message.windowId
                 || !player.openContainer.canInteractWith(player)) continue;
             if (player.inventory.getItemStack() != null) {
                 player.addChatMessage(new ChatComponentTranslation("message.bh3rd.stigmata.cursor"));
@@ -70,6 +68,12 @@ public final class StigmataNetwork {
         }
     }
 
+    public static void discardOpenRequests(EntityPlayer player) {
+        if (player instanceof EntityPlayerMP) OPEN_REQUESTS.discard((EntityPlayerMP) player);
+    }
+
+    public static void clearOpenRequests() { OPEN_REQUESTS.clear(); }
+
     public static void sync(EntityPlayer player) {
         if (channel == null || !(player instanceof EntityPlayerMP) || !StigmataInventory.isAvailable(player)) return;
         ManaMetalModRoot root = MMM.getEntityNBT(player);
@@ -77,9 +81,9 @@ public final class StigmataNetwork {
             root.item.items[StigmataInventory.NATIVE_SLOT]), (EntityPlayerMP) player);
     }
 
-    public static PendingSync peekClientSync() { return CLIENT_SYNC.get(); }
+    public static ClientPacket<SlotSyncMessage> peekClientSync() { return CLIENT_SYNC.get(); }
 
-    public static void discardClientSync(PendingSync pending) { CLIENT_SYNC.compareAndSet(pending, null); }
+    public static void discardClientSync(ClientPacket<SlotSyncMessage> pending) { CLIENT_SYNC.compareAndSet(pending, null); }
 
     public static void clearClientSync() { CLIENT_SYNC.set(null); }
 
@@ -97,22 +101,11 @@ public final class StigmataNetwork {
         public void toBytes(ByteBuf buffer) { buffer.writeInt(windowId); }
     }
 
-    private static final class OpenRequest {
-        private final EntityPlayerMP player;
-        private final int windowId;
-
-        private OpenRequest(EntityPlayerMP player, int windowId) {
-            this.player = player;
-            this.windowId = windowId;
-        }
-    }
-
     public static final class OpenHandler implements IMessageHandler<OpenMessage, IMessage> {
         @Override
         public IMessage onMessage(OpenMessage message, MessageContext context) {
-            if (context.side == Side.SERVER && OPEN_REQUESTS.size() < 256) {
-                EntityPlayerMP player = context.getServerHandler().playerEntity;
-                OPEN_REQUESTS.putIfAbsent(player.getUniqueID(), new OpenRequest(player, message.windowId));
+            if (context.side == Side.SERVER) {
+                OPEN_REQUESTS.offer(context.getServerHandler().playerEntity, message);
             }
             return null;
         }
@@ -146,20 +139,10 @@ public final class StigmataNetwork {
         }
     }
 
-    public static final class PendingSync {
-        public final SlotSyncMessage message;
-        public final Object connection;
-
-        private PendingSync(SlotSyncMessage message, Object connection) {
-            this.message = message;
-            this.connection = connection;
-        }
-    }
-
     public static final class SyncHandler implements IMessageHandler<SlotSyncMessage, IMessage> {
         @Override
         public IMessage onMessage(SlotSyncMessage message, MessageContext context) {
-            if (context.side == Side.CLIENT) CLIENT_SYNC.set(new PendingSync(message, context.netHandler));
+            if (context.side == Side.CLIENT) CLIENT_SYNC.set(new ClientPacket<>(message, context.netHandler));
             return null;
         }
     }
