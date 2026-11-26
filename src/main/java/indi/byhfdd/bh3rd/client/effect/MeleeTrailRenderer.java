@@ -27,7 +27,7 @@ public final class MeleeTrailRenderer {
     public static void render(MeleePose[] poses, float strength, float bladeLength, boolean firstPerson,
         boolean rotateAround, int combo) {
         if (!Float.isFinite(strength) || strength <= 0) return;
-        TrailGeometry.Mesh mesh = TrailGeometry.build(poses, bladeLength, firstPerson, rotateAround);
+        TrailGeometry.Mesh mesh = TrailGeometry.build(poses, bladeLength, firstPerson, rotateAround, combo == 4 || combo == 5);
         if (mesh.isEmpty()) return;
         float opacity = Math.min(1, strength);
         float oldLightX = OpenGlHelper.lastBrightnessX;
@@ -47,9 +47,17 @@ public final class MeleeTrailRenderer {
             GL11.glDepthMask(false);
             GL11.glShadeModel(GL11.GL_SMOOTH);
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
-            ribbon(mesh, GLOW_FRACTIONS, GLOW_ALPHA, .28f, .65f, 1, opacity);
-            ribbon(mesh, CORE_FRACTIONS, CORE_ALPHA, .80f, .96f, 1, opacity);
-            if (Math.floorMod(combo, 3) == 0) {
+            if (combo == 4) {
+                ribbon(mesh, GLOW_FRACTIONS, GLOW_ALPHA, 1, .42f, .08f, opacity);
+                ribbon(mesh, CORE_FRACTIONS, CORE_ALPHA, 1, .95f, .72f, opacity);
+            } else if (combo == 5) {
+                ribbon(mesh, GLOW_FRACTIONS, GLOW_ALPHA, .12f, .78f, 1, opacity);
+                ribbon(mesh, CORE_FRACTIONS, CORE_ALPHA, .86f, 1, 1, opacity);
+            } else {
+                ribbon(mesh, GLOW_FRACTIONS, GLOW_ALPHA, .28f, .65f, 1, opacity);
+                ribbon(mesh, CORE_FRACTIONS, CORE_ALPHA, .80f, .96f, 1, opacity);
+            }
+            if (combo == 5 || Math.floorMod(combo, 3) == 0) {
                 thrustSpark(mesh, firstPerson, rotateAround, opacity);
             }
         } finally {

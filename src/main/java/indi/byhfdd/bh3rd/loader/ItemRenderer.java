@@ -3,6 +3,8 @@ package indi.byhfdd.bh3rd.loader;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import indi.byhfdd.bh3rd.client.animation.FirstPersonMeleeTransform;
+import indi.byhfdd.bh3rd.client.animation.GreatswordSlamAnimation;
+import indi.byhfdd.bh3rd.client.animation.LanceRushAnimation;
 import indi.byhfdd.bh3rd.client.animation.MeleeAnimations;
 import indi.byhfdd.bh3rd.client.animation.MeleePose;
 import indi.byhfdd.bh3rd.client.animation.MeleeStyle;
@@ -79,7 +81,8 @@ public class ItemRenderer implements IItemRenderer {
             }
             applyRestingPose(type);
             if (type == ItemRenderType.EQUIPPED && animate) {
-                ThirdPersonMeleeTransform.apply(pose);
+                if (GreatswordSlamAnimation.isActive(owner) || LanceRushAnimation.isActive(owner)) ThirdPersonMeleeTransform.applySlam(pose);
+                else ThirdPersonMeleeTransform.apply(pose);
             }
             this.mc.renderEngine.bindTexture(this.tex);
             this.modelobj.renderAll();

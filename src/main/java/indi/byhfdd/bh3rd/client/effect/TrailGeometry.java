@@ -12,6 +12,11 @@ public final class TrailGeometry {
     private TrailGeometry() {}
 
     public static Mesh build(MeleePose[] poses, float bladeLength, boolean firstPerson, boolean rotateAround) {
+        return build(poses, bladeLength, firstPerson, rotateAround, false);
+    }
+
+    public static Mesh build(MeleePose[] poses, float bladeLength, boolean firstPerson, boolean rotateAround,
+        boolean slam) {
         if (poses == null || poses.length < 2 || !Float.isFinite(bladeLength) || bladeLength <= 0) {
             return Mesh.EMPTY;
         }
@@ -24,8 +29,8 @@ public final class TrailGeometry {
             MeleePose pose = poses[start + index];
             if (!finite(pose)) return Mesh.EMPTY;
             int offset = index * 6;
-            transformPoint(pose, 0, 0, 0, firstPerson, rotateAround, segments, offset);
-            transformPoint(pose, 0, bladeLength, 0, firstPerson, rotateAround, segments, offset + 3);
+            transformPoint(pose, 0, 0, 0, firstPerson, rotateAround, slam, segments, offset);
+            transformPoint(pose, 0, bladeLength, 0, firstPerson, rotateAround, slam, segments, offset + 3);
             if (index > 0) {
                 moving |= distanceSquared(segments, offset, offset - 6) > threshold
                     || distanceSquared(segments, offset + 3, offset - 3) > threshold;
@@ -48,6 +53,11 @@ public final class TrailGeometry {
 
     static void transformPoint(MeleePose pose, float x, float y, float z, boolean firstPerson,
         boolean rotateAround, float[] target, int offset) {
+        transformPoint(pose, x, y, z, firstPerson, rotateAround, false, target, offset);
+    }
+
+    static void transformPoint(MeleePose pose, float x, float y, float z, boolean firstPerson,
+        boolean rotateAround, boolean slam, float[] target, int offset) {
         double orientation = firstPerson && rotateAround ? 275 : 95;
         double c = Math.cos(Math.toRadians(orientation));
         double s = Math.sin(Math.toRadians(orientation));
@@ -55,7 +65,7 @@ public final class TrailGeometry {
         double bx = c * (COS_FIVE * z - SIN_FIVE * y) - s * x;
         double by = SIN_FIVE * z + COS_FIVE * y;
         double bz = -s * (COS_FIVE * z - SIN_FIVE * y) - c * x;
-        double amount = firstPerson ? 1 : .6;
+        double amount = firstPerson || slam ? 1 : .6;
         double pitch = Math.toRadians(pose.pitch * amount);
         double yaw = Math.toRadians(pose.yaw * amount);
         double roll = Math.toRadians(pose.roll * amount);
@@ -63,7 +73,7 @@ public final class TrailGeometry {
         double pz = Math.sin(pitch) * by + Math.cos(pitch) * bz;
         double yx = Math.cos(yaw) * bx + Math.sin(yaw) * pz;
         double yz = -Math.sin(yaw) * bx + Math.cos(yaw) * pz;
-        double translation = firstPerson ? 1.0 / 1.2 : .06;
+        double translation = firstPerson ? 1.0 / 1.2 : slam ? .10 : .06;
         double rx = Math.cos(roll) * yx - Math.sin(roll) * py + pose.x * translation;
         double ry = Math.sin(roll) * yx + Math.cos(roll) * py + pose.y * translation;
         double rz = yz + pose.z * translation;

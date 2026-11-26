@@ -12,7 +12,7 @@ public final class MoonEvents {
     public void playerTick(TickEvent.PlayerTickEvent event) {
         EntityPlayer player = event.player;
         if (event.phase != TickEvent.Phase.END || player.dimension != MoonContent.dimensionId) return;
-        if (!player.worldObj.isRemote && player.posY < 5.0D && player instanceof EntityPlayerMP) {
+        if (!player.worldObj.isRemote && player.posY < 0.0D && player instanceof EntityPlayerMP) {
             MoonTravel.toBase((EntityPlayerMP) player);
             return;
         }

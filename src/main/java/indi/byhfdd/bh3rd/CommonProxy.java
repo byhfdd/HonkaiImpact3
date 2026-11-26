@@ -18,6 +18,8 @@ import indi.byhfdd.bh3rd.loader.CombatEffectLoader;
 import indi.byhfdd.bh3rd.loader.CreativeTabsLoader;
 import indi.byhfdd.bh3rd.loader.CrystalCurrencyLoader;
 import indi.byhfdd.bh3rd.loader.GuiLoader;
+import indi.byhfdd.bh3rd.loader.GreatswordSlamLoader;
+import indi.byhfdd.bh3rd.loader.KatanaEnchantLoader;
 import indi.byhfdd.bh3rd.loader.ItemLoader;
 import indi.byhfdd.bh3rd.loader.OreLoader;
 import indi.byhfdd.bh3rd.loader.StigmataLoader;
@@ -35,6 +37,8 @@ public class CommonProxy {
         BlockLoader.init();
         MoonContent.preInit(event);
         CombatEffectLoader.init();
+        GreatswordSlamLoader.init();
+        KatanaEnchantLoader.init();
         CrystalCurrencyLoader.init();
         StigmataLoader.init();
     }

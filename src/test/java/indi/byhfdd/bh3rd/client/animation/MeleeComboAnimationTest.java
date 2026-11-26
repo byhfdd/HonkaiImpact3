@@ -194,6 +194,18 @@ public class MeleeComboAnimationTest {
         assertPoseEquals(MeleeAnimation.sample(0, .5f, MeleePose.ZERO), invalidDuration.sample(.5), 0);
     }
 
+    @Test
+    public void anOrdinaryAttackCanTakeOverThePoseOfAnInterruptedSkillWithoutTeleporting() {
+        MeleePose raised = GreatswordSlamMotion.charge(16, MeleePose.ZERO);
+        MeleePose interrupted = GreatswordSlamMotion.cancel(2.5, raised);
+        MeleeComboAnimation animation = new MeleeComboAnimation(interrupted);
+        animation.observe(true, 0, 100, 100, 6);
+        assertPoseEquals(interrupted, animation.sample(100), 0);
+        assertPoseEquals(MeleeAnimation.sample(0, .25f, interrupted), animation.sample(101.5), .00001f);
+        animation.reset();
+        assertPoseEquals(MeleePose.ZERO, animation.sample(100), 0);
+    }
+
     private static MeleeComboAnimation started(int duration) {
         MeleeComboAnimation animation = new MeleeComboAnimation();
         animation.observe(true, 0, 0, 0, duration);

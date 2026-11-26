@@ -87,8 +87,7 @@ public class TileMoonMachine extends TileEntity {
                 workshop(player, data, action);
                 break;
             case 4:
-                redeem(player, action);
-                break;
+                return;
             case 5:
                 recovery(player, data, action);
                 break;
@@ -184,17 +183,6 @@ public class TileMoonMachine extends TileEntity {
             stack(MoonContent.moonDust, 8 * (data.getWorkshopLevel() + 1)) })) {
             data.upgradeWorkshop();
             tell(player, "工坊升级成功：回收坞每次回收的魂钢残片增加，勘探辅助增强。");
-        }
-    }
-
-    private void redeem(EntityPlayer player, int action) {
-        if (action == 0) {
-            trade(player, cost(MoonContent.souliumBlank, 4), new ItemStack(Items.diamond, 2));
-        } else if (action == 1) {
-            trade(player, cost(MoonContent.souliumBlank, 2), new ItemStack(Items.ender_pearl, 2));
-        } else {
-            trade(player, new ItemStack[] { stack(MoonContent.souliumBlank, 8), stack(MoonContent.souliumVariant, 2) },
-                new ItemStack(Items.nether_star));
         }
     }
 

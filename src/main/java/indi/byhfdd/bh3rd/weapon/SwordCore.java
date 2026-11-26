@@ -3,6 +3,7 @@ package indi.byhfdd.bh3rd.weapon;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import indi.byhfdd.bh3rd.combat.MeleeAttackRules;
+import indi.byhfdd.bh3rd.combat.GreatswordSlam;
 import indi.byhfdd.bh3rd.loader.CreativeTabsLoader;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.client.renderer.texture.IIconRegister;
@@ -10,6 +11,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.StatCollector;
+import net.minecraft.world.World;
 import project.studio.manametalmod.items.ItemToolSwordBase;
 import project.studio.manametalmod.utils.ToolCore;
 
@@ -36,11 +38,17 @@ public class SwordCore extends ItemToolSwordBase {
     public void addInformation(ItemStack item, EntityPlayer Player, List List, boolean par4) {
         List.add(EnumChatFormatting.YELLOW + StatCollector.translateToLocal("tips." + name));
         super.addInformation(item, Player, List, par4);
+        List.add(EnumChatFormatting.GOLD + StatCollector.translateToLocal("skill.bh3rd.slam.tooltip"));
     }
 
     @Override
     public boolean onEntitySwing(EntityLivingBase entity, ItemStack stack) {
         return !MeleeAttackRules.canSwing(entity) || super.onEntitySwing(entity, stack);
+    }
+
+    @Override
+    public ItemStack onItemRightClick(ItemStack stack, World world, EntityPlayer player) {
+        return GreatswordSlam.isBusy(player) ? stack : super.onItemRightClick(stack, world, player);
     }
 
     @SideOnly(Side.CLIENT)

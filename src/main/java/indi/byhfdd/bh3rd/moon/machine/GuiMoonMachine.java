@@ -59,11 +59,6 @@ public class GuiMoonMachine extends GuiContainer {
                 labels[0] = "升级工坊（残片" + 4 * (s[3] + 1) + " / 月尘" + 8 * (s[3] + 1) + "）";
                 labels[1] = "部署 / 找回马克兔（月尘 ×4）";
                 break;
-            case 4:
-                labels[0] = "素体 ×4 → 钻石 ×2";
-                labels[1] = "素体 ×2 → 末影珍珠 ×2";
-                labels[2] = "素体8 / 变体2 → 下界之星1";
-                break;
             case 5:
                 labels[0] = s[4] == 0 ? "修复回收坞（月尘 ×16）" : "回收残片（月尘 ×2）";
                 if (s[4] != 0) {
@@ -130,6 +125,7 @@ public class GuiMoonMachine extends GuiContainer {
         if (type == 1) info = "本游戏日剩余委托：" + s[11] + "/3";
         if (type == 2) info = s[7] == 0 ? "选择解析序列，完成后由提交者领取。" : "魂钢素体 ×" + s[7] + "   剩余 " + s[6] + " 秒";
         if (type == 3) info = "马克兔跟随、近距探矿、脉冲支援；工坊强化。";
+        if (type == 4) info = StatCollector.translateToLocal("gui.bh3rd.moon.vault.reserved");
         if (type == 5) info = "采区剩余回收额度：" + s[5] + "/16（每次冷却5秒）";
         if (type == 6) info = "主控二级后可修复，连接庇护所。";
         if (type == 7) info = s[8] == 0 ? "冷却 " + s[12] + " 秒；离开64格会放弃挑战。"

@@ -111,6 +111,31 @@ public class TrailGeometryTest {
         }
     }
 
+    @Test
+    public void slamRibbonUsesTheSameUndampedThirdPersonTransformAsTheWeapon() {
+        MeleePose pose = new MeleePose(-.42f, -.46f, -.48f, -132, 2, -23);
+        Matrix orientation = new Matrix();
+        orientation.rotate(95, 1);
+        orientation.rotate(5, 2);
+        orientation.rotate(90, 1);
+        Matrix animated = new Matrix();
+        animated.translate(pose.x * .10f, pose.y * .10f, pose.z * .10f);
+        animated.rotate(pose.roll, 2);
+        animated.rotate(pose.yaw, 1);
+        animated.rotate(pose.pitch, 0);
+        animated.multiply(orientation.values);
+        float[] localPoint = new float[3];
+        TrailGeometry.transformPoint(pose, .07f, 1.3f, -.04f, false, false, true, localPoint, 0);
+        assertArrayEquals(animated.point(.07f, 1.3f, -.04f),
+            orientation.point(localPoint[0], localPoint[1], localPoint[2]), .000001f);
+
+        MeleePose[] stroke = { MeleePose.ZERO, pose };
+        TrailGeometry.Mesh mesh = TrailGeometry.build(stroke, 1.3f, false, false, true);
+        assertEquals(2, mesh.getSampleCount());
+        TrailGeometry.transformPoint(pose, 0, 1.3f, 0, false, false, true, localPoint, 0);
+        for (int axis = 0; axis < 3; axis++) assertEquals(localPoint[axis], mesh.coordinate(1, 1, axis), .000001f);
+    }
+
     private static final class Matrix {
 
         private double[] values = { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 };

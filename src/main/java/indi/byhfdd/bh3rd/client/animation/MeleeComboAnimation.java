@@ -17,6 +17,14 @@ public final class MeleeComboAnimation {
     private boolean hasAttack;
     private boolean wasSwinging;
     private boolean recovering;
+    private MeleePose initialPose;
+
+    public MeleeComboAnimation() { this(MeleePose.ZERO); }
+
+    /** Allows an interrupted skill's recovery to hand its current pose to the next ordinary attack. */
+    public MeleeComboAnimation(MeleePose initialPose) {
+        this.initialPose = initialPose == null ? MeleePose.ZERO : initialPose;
+    }
 
     public void observe(boolean swinging, int swingTick, int age, double now, int swingDuration) {
         if (!Double.isFinite(now)) return;
@@ -48,7 +56,8 @@ public final class MeleeComboAnimation {
     }
 
     public MeleePose sample(double now) {
-        if (!hasAttack || !Double.isFinite(now)) return MeleePose.ZERO;
+        if (!Double.isFinite(now)) return MeleePose.ZERO;
+        if (!hasAttack) return initialPose;
         if (recovering) {
             return MeleeAnimation.interpolate(
                 recoveryStart,
@@ -93,5 +102,6 @@ public final class MeleeComboAnimation {
         hasAttack = false;
         wasSwinging = false;
         recovering = false;
+        initialPose = MeleePose.ZERO;
     }
 }

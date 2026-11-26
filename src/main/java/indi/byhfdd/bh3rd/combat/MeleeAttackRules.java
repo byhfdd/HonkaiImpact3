@@ -25,6 +25,15 @@ public final class MeleeAttackRules {
     }
 
     public static boolean canSwing(EntityLivingBase entity) {
+        if (entity instanceof EntityPlayer && KatanaEnchant.isEnchanted((EntityPlayer) entity)) {
+            EntityPlayer player = (EntityPlayer) entity;
+            return !GreatswordSlam.isBusy(player)
+                && (player.worldObj.isRemote && player != localPlayer.get() || KatanaEnchant.canAct(player));
+        }
+        return (!(entity instanceof EntityPlayer) || !GreatswordSlam.isBusy((EntityPlayer) entity)) && canAttack(entity);
+    }
+
+    public static boolean canAttack(EntityLivingBase entity) {
         if (!(entity instanceof EntityPlayer) || entity instanceof FakePlayer) return true;
         EntityPlayer player = (EntityPlayer) entity;
         // Remote players are driven by server-approved animation packets; their private career

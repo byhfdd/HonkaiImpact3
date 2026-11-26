@@ -53,13 +53,16 @@ public final class MeleeAnimations {
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
+        GreatswordSlamAnimation.tick(Minecraft.getMinecraft().theWorld);
+        LanceRushAnimation.tick(Minecraft.getMinecraft().theWorld);
         Iterator<Map.Entry<EntityLivingBase, SwingState>> iterator = states.entrySet()
             .iterator();
         while (iterator.hasNext()) {
             Map.Entry<EntityLivingBase, SwingState> entry = iterator.next();
             EntityLivingBase entity = entry.getKey();
             SwingState state = entry.getValue();
-            if (!isCurrent(entity, state.item, state.slot) || isUsingItem(entity)) {
+            if (!isCurrent(entity, state.item, state.slot) || isUsingItem(entity)
+                || GreatswordSlamAnimation.isActive(entity) || LanceRushAnimation.isActive(entity)) {
                 iterator.remove();
             } else {
                 state.observe(entity, entity.ticksExisted);
@@ -73,6 +76,17 @@ public final class MeleeAnimations {
             states.remove(entity);
             return MeleePose.ZERO;
         }
+        MeleePose canceledPose = GreatswordSlamAnimation.takeCanceledPoseForAttack(entity);
+        if (canceledPose == null) canceledPose = LanceRushAnimation.takeCanceledPoseForAttack(entity);
+        if (canceledPose != null) states.put(entity, new SwingState(renderedStack.getItem(), slot, canceledPose));
+        if (renderedStack.getItem() instanceof SwordCore && GreatswordSlamAnimation.isActive(entity)) {
+            states.remove(entity);
+            return GreatswordSlamAnimation.sample(entity, partialTicks);
+        }
+        if (renderedStack.getItem() instanceof HammerCore && LanceRushAnimation.isActive(entity)) {
+            states.remove(entity);
+            return LanceRushAnimation.sample(entity, partialTicks);
+        }
         SwingState state = states.get(entity);
         if (state == null || state.item != renderedStack.getItem() || state.slot != slot) {
             state = new SwingState(renderedStack.getItem(), slot);
@@ -84,6 +98,10 @@ public final class MeleeAnimations {
     }
 
     public MeleeTrailFrame sampleTrail(EntityLivingBase entity) {
+        if (LanceRushAnimation.isActive(entity)) return LanceRushAnimation.sampleTrail(entity, partialTicks);
+        if (GreatswordSlamAnimation.isActive(entity)) {
+            return GreatswordSlamAnimation.sampleTrail(entity, partialTicks);
+        }
         SwingState state = states.get(entity);
         if (state == null || !isCurrent(entity, state.item, state.slot) || isUsingItem(entity)) {
             return MeleeTrailFrame.EMPTY;
@@ -116,11 +134,16 @@ public final class MeleeAnimations {
 
         private final Item item;
         private final int slot;
-        private final MeleeComboAnimation animation = new MeleeComboAnimation();
+        private final MeleeComboAnimation animation;
 
         private SwingState(Item item, int slot) {
+            this(item, slot, MeleePose.ZERO);
+        }
+
+        private SwingState(Item item, int slot, MeleePose initialPose) {
             this.item = item;
             this.slot = slot;
+            animation = new MeleeComboAnimation(initialPose);
         }
 
         private void observe(EntityLivingBase entity, double now) {

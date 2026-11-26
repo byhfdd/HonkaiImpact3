@@ -103,6 +103,24 @@ public class FirstPersonMeleeTransformTest {
         }
     }
 
+    @Test
+    public void thirdPersonSlamUsesTheWholeDownwardArcAndKeepsItsGripTranslation() {
+        MeleePose raised = GreatswordSlamMotion.charge(GreatswordSlamMotion.CHARGE_TICKS, MeleePose.ZERO);
+        for (double age : new double[] { 0, 2.25, 5, 7, 9, 17, 24 }) {
+            MeleePose pose = GreatswordSlamMotion.release(age, raised);
+            Matrix actual = new Matrix();
+            restingOrientation(actual);
+            ThirdPersonMeleeTransform.applySlam(actual, pose);
+            Matrix expected = new Matrix();
+            expected.translate(pose.x * .10f, pose.y * .10f, pose.z * .10f);
+            expected.rotate(pose.roll, 0, 0, 1);
+            expected.rotate(pose.yaw, 0, 1, 0);
+            expected.rotate(pose.pitch, 1, 0, 0);
+            restingOrientation(expected);
+            assertArrayEquals(expected.values, actual.values, .000002D);
+        }
+    }
+
     /** Independently follows Minecraft ItemRenderer and ForgeHooksClient's forward GL calls. */
     private static void vanilla(Matrix matrix, float progress, float equipY, boolean rotateAround) {
         float root = MathHelper.sqrt_float(progress);

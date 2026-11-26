@@ -3,6 +3,7 @@ package indi.byhfdd.bh3rd.moon.world;
 import java.util.Collections;
 import java.util.List;
 
+import indi.byhfdd.bh3rd.loader.BlockLoader;
 import indi.byhfdd.bh3rd.moon.MoonContent;
 import net.minecraft.block.Block;
 import net.minecraft.entity.EnumCreatureType;
@@ -19,11 +20,13 @@ public final class MoonChunkProvider implements IChunkProvider {
     private final World world;
     private final MoonTerrain terrain;
     private final MoonStructures structures;
+    private final MoonOreGenerator ores;
 
     public MoonChunkProvider(World world, long seed) {
         this.world = world;
         terrain = new MoonTerrain(seed);
         structures = new MoonStructures(terrain);
+        ores = new MoonOreGenerator(seed);
     }
 
     @Override
@@ -35,6 +38,21 @@ public final class MoonChunkProvider implements IChunkProvider {
     public Chunk provideChunk(int chunkX, int chunkZ) {
         Block[] blocks = new Block[65536];
         byte[] metadata = new byte[65536];
+        fillBlocks(chunkX, chunkZ, blocks, metadata);
+        Chunk chunk = new Chunk(world, blocks, metadata, chunkX, chunkZ);
+        byte[] biomes = chunk.getBiomeArray();
+        for (int i = 0; i < biomes.length; i++) {
+            biomes[i] = (byte) MoonContent.biome.biomeID;
+        }
+        chunk.generateSkylightMap();
+        return chunk;
+    }
+
+    void fillBlocks(int chunkX, int chunkZ, Block[] blocks, byte[] metadata) {
+        fillBlocks(chunkX, chunkZ, blocks, metadata, Blocks.bedrock);
+    }
+
+    void fillBlocks(int chunkX, int chunkZ, Block[] blocks, byte[] metadata, Block bedrock) {
         for (int localX = 0; localX < 16; localX++) {
             for (int localZ = 0; localZ < 16; localZ++) {
                 int x = chunkX * 16 + localX;
@@ -44,7 +62,7 @@ public final class MoonChunkProvider implements IChunkProvider {
                 for (int y = 0; y <= height; y++) {
                     Block block;
                     if (y <= 2) {
-                        block = Blocks.bedrock;
+                        block = bedrock;
                     } else if (caveCenter >= 0 && y <= height - 9 && Math.abs(y - caveCenter) <= 3) {
                         block = Blocks.air;
                     } else {
@@ -54,14 +72,18 @@ public final class MoonChunkProvider implements IChunkProvider {
                 }
             }
         }
+        ores.generate(chunkX, chunkZ, blocks, MoonContent.moonRock, BlockLoader.EtherPhlogistonore01);
         structures.generate(chunkX, chunkZ, blocks, metadata);
-        Chunk chunk = new Chunk(world, blocks, metadata, chunkX, chunkZ);
-        byte[] biomes = chunk.getBiomeArray();
-        for (int i = 0; i < biomes.length; i++) {
-            biomes[i] = (byte) MoonContent.biome.biomeID;
+        // Apply the floor last so caves, ore veins and structures cannot open a hole into the void.
+        for (int localX = 0; localX < 16; localX++) {
+            for (int localZ = 0; localZ < 16; localZ++) {
+                for (int y = 0; y <= 2; y++) {
+                    int index = (localX << 12) | (localZ << 8) | y;
+                    blocks[index] = bedrock;
+                    metadata[index] = 0;
+                }
+            }
         }
-        chunk.generateSkylightMap();
-        return chunk;
     }
 
     @Override
