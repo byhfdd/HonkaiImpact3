@@ -7,11 +7,15 @@ import indi.byhfdd.bh3rd.loader.ClientEffectLoader;
 import indi.byhfdd.bh3rd.loader.ClientGuiLoader;
 import indi.byhfdd.bh3rd.loader.ClientStigmataLoader;
 import indi.byhfdd.bh3rd.loader.ClientGreatswordSlamLoader;
+import indi.byhfdd.bh3rd.loader.ClientDaggerDashLoader;
 import indi.byhfdd.bh3rd.loader.ClientKatanaEnchantLoader;
+import indi.byhfdd.bh3rd.loader.ClientRangedSkillLoader;
 import indi.byhfdd.bh3rd.loader.RendererLoader;
 import indi.byhfdd.bh3rd.moon.client.MoonClient;
 import indi.byhfdd.bh3rd.moon.machine.EntityMarkTwo;
 import indi.byhfdd.bh3rd.moon.robot.RenderMarkTwo;
+import indi.byhfdd.bh3rd.music.TileRecordPlayer;
+import indi.byhfdd.bh3rd.music.client.ClientRecordPlayback;
 import cpw.mods.fml.client.registry.RenderingRegistry;
 
 public class ClientProxy extends CommonProxy {
@@ -23,7 +27,10 @@ public class ClientProxy extends CommonProxy {
         ClientEffectLoader.init();
         ClientGreatswordSlamLoader.init();
         ClientKatanaEnchantLoader.init();
+        ClientDaggerDashLoader.init();
+        ClientRangedSkillLoader.init();
         ClientStigmataLoader.init();
+        ClientRecordPlayback.init();
     }
 
     @Override
@@ -41,5 +48,10 @@ public class ClientProxy extends CommonProxy {
     @Override
     protected void initGuiLoader() {
         ClientGuiLoader.init();
+    }
+
+    @Override
+    public void onRecordPlayerChanged(TileRecordPlayer tile) {
+        ClientRecordPlayback.sync(tile);
     }
 }

@@ -1,21 +1,25 @@
 package indi.byhfdd.bh3rd.item;
 
-import cpw.mods.fml.common.registry.GameRegistry;
 import indi.byhfdd.bh3rd.loader.CreativeTabsLoader;
-import net.minecraft.item.ItemRecord;
-import net.minecraft.util.ResourceLocation;
+import indi.byhfdd.bh3rd.music.MusicTrack;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 
-public class DiscCore extends ItemRecord {
+import java.util.Objects;
+
+public class DiscCore extends Item {
+
+    private final MusicTrack track;
 
     public DiscCore(String name) {
-        super(name);
-        this.setUnlocalizedName(name);// 未本地化名字
-        this.setTextureName("bh3rd:" + name);// 材质路径
-        this.setCreativeTab(CreativeTabsLoader.tabFMLTutor);// 物品栏
-        GameRegistry.registerItem(this, name, "bh3rd");
+        track = Objects.requireNonNull(MusicTrack.byId(name), name);
+        setUnlocalizedName(name);
+        setTextureName("bh3rd:" + name);
+        setCreativeTab(CreativeTabsLoader.tabFMLTutor);
+        setMaxStackSize(1);
     }
 
-    public ResourceLocation getRecordResource(String name) {
-        return new ResourceLocation("bh3rd", name);
-    }// 资源
+    public static MusicTrack trackOf(ItemStack stack) {
+        return stack != null && stack.getItem() instanceof DiscCore ? ((DiscCore) stack.getItem()).track : null;
+    }
 }

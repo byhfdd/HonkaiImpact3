@@ -8,7 +8,9 @@ import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartingEvent;
 import cpw.mods.fml.common.event.FMLServerStoppedEvent;
 import indi.byhfdd.bh3rd.combat.GreatswordSlam;
+import indi.byhfdd.bh3rd.combat.DaggerDash;
 import indi.byhfdd.bh3rd.combat.KatanaEnchant;
+import indi.byhfdd.bh3rd.loader.RangedSkillLoader;
 import indi.byhfdd.bh3rd.moon.CommandNewAtra;
 import indi.byhfdd.bh3rd.network.StigmataNetwork;
 
@@ -54,6 +56,8 @@ public class Main {
     public void serverStopped(FMLServerStoppedEvent event) {
         GreatswordSlam.resetServer();
         KatanaEnchant.resetServer();
+        DaggerDash.resetServer();
+        RangedSkillLoader.resetServer();
         StigmataNetwork.clearOpenRequests();
     }
 

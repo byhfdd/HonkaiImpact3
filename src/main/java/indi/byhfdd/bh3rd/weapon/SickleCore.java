@@ -33,6 +33,7 @@ public class SickleCore extends ItemToolSickleLapuda {
     public void addInformation(ItemStack item, EntityPlayer Player, List List, boolean par4) {
         List.add(EnumChatFormatting.YELLOW + StatCollector.translateToLocal("tips." + name));
         super.addInformation(item, Player, List, par4);
+        List.add(EnumChatFormatting.LIGHT_PURPLE + StatCollector.translateToLocal("skill.bh3rd.scythe.tooltip"));
     }
 
     @SideOnly(Side.CLIENT)

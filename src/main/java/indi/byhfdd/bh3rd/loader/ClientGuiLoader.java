@@ -8,6 +8,10 @@ import indi.byhfdd.bh3rd.moon.MoonContent;
 import indi.byhfdd.bh3rd.moon.machine.ContainerMoonMachine;
 import indi.byhfdd.bh3rd.moon.machine.GuiMoonMachine;
 import indi.byhfdd.bh3rd.moon.machine.TileMoonMachine;
+import indi.byhfdd.bh3rd.music.BlockRecordPlayer;
+import indi.byhfdd.bh3rd.music.ContainerRecordPlayer;
+import indi.byhfdd.bh3rd.music.TileRecordPlayer;
+import indi.byhfdd.bh3rd.music.client.GuiRecordPlayer;
 import indi.byhfdd.bh3rd.client.GuiCrystalShop;
 import indi.byhfdd.bh3rd.client.GuiStigmata;
 import indi.byhfdd.bh3rd.shop.ContainerCrystalShop;
@@ -24,6 +28,10 @@ public class ClientGuiLoader extends GuiLoader {
 
     @Override
     public Object getClientGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
+        if (id == ContainerRecordPlayer.GUI_ID) {
+            TileRecordPlayer tile = BlockRecordPlayer.at(world, x, y, z);
+            return tile == null ? null : new GuiRecordPlayer(new ContainerRecordPlayer(player, tile));
+        }
         if (id == ContainerMoonMachine.GUI_ID && world.getBlock(x, y, z) == MoonContent.machine
             && world.getTileEntity(x, y, z) instanceof TileMoonMachine) {
             return new GuiMoonMachine(new ContainerMoonMachine(player.inventory, (TileMoonMachine) world.getTileEntity(x, y, z)));

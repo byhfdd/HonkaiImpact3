@@ -19,12 +19,15 @@ import indi.byhfdd.bh3rd.loader.CreativeTabsLoader;
 import indi.byhfdd.bh3rd.loader.CrystalCurrencyLoader;
 import indi.byhfdd.bh3rd.loader.GuiLoader;
 import indi.byhfdd.bh3rd.loader.GreatswordSlamLoader;
+import indi.byhfdd.bh3rd.loader.DaggerDashLoader;
+import indi.byhfdd.bh3rd.loader.RangedSkillLoader;
 import indi.byhfdd.bh3rd.loader.KatanaEnchantLoader;
 import indi.byhfdd.bh3rd.loader.ItemLoader;
 import indi.byhfdd.bh3rd.loader.OreLoader;
 import indi.byhfdd.bh3rd.loader.StigmataLoader;
 import indi.byhfdd.bh3rd.loader.WeaponLoader;
 import indi.byhfdd.bh3rd.moon.MoonContent;
+import indi.byhfdd.bh3rd.music.TileRecordPlayer;
 import net.minecraftforge.common.MinecraftForge;
 
 public class CommonProxy {
@@ -39,6 +42,8 @@ public class CommonProxy {
         CombatEffectLoader.init();
         GreatswordSlamLoader.init();
         KatanaEnchantLoader.init();
+        DaggerDashLoader.init();
+        RangedSkillLoader.init();
         CrystalCurrencyLoader.init();
         StigmataLoader.init();
     }
@@ -60,6 +65,8 @@ public class CommonProxy {
     }
 
     public void postInit(FMLPostInitializationEvent event) {}
+
+    public void onRecordPlayerChanged(TileRecordPlayer tile) {}
 
     protected void initGuiLoader() {
         GuiLoader.init();

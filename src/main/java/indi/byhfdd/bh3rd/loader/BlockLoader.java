@@ -4,6 +4,8 @@ import cpw.mods.fml.common.registry.GameRegistry;
 import indi.byhfdd.bh3rd.block.ActivityBlockBh3rd;
 import indi.byhfdd.bh3rd.block.BlockCore;
 import indi.byhfdd.bh3rd.block.BlockCrystalShop;
+import indi.byhfdd.bh3rd.music.BlockRecordPlayer;
+import indi.byhfdd.bh3rd.music.TileRecordPlayer;
 
 public class BlockLoader {
 
@@ -12,6 +14,7 @@ public class BlockLoader {
     public static ActivityBlockBh3rd SchicksalImperative;
     public static ActivityBlockBh3rd ReignSolaris;
     public static BlockCrystalShop CrystalShop;
+    public static BlockRecordPlayer recordPlayer;
 
     public static void init() {
         HiLoveELF = new ActivityBlockBh3rd("HiLoveELF");
@@ -27,5 +30,9 @@ public class BlockLoader {
 
         CrystalShop = new BlockCrystalShop();
         GameRegistry.registerBlock(CrystalShop, "CrystalShop");
+
+        recordPlayer = new BlockRecordPlayer();
+        GameRegistry.registerBlock(recordPlayer, "record_player");
+        GameRegistry.registerTileEntity(TileRecordPlayer.class, "bh3rd:record_player");
     }
 }

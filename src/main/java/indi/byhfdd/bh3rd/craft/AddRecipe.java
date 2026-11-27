@@ -22,6 +22,8 @@ public class AddRecipe {// 合成
         CardLoader.PrecisionCard07 };
 
     public static void init() {
+        GameRegistry.addShapedRecipe(new ItemStack(BlockLoader.recordPlayer), " I ", "RJR", "III",
+            'I', Items.iron_ingot, 'R', Items.redstone, 'J', Blocks.jukebox);
         GameRegistry.addShapedRecipe(
             new ItemStack(BlockLoader.CrystalShop),
             "III",

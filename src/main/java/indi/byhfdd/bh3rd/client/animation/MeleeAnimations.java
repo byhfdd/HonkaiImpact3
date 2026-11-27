@@ -76,6 +76,13 @@ public final class MeleeAnimations {
             states.remove(entity);
             return MeleePose.ZERO;
         }
+        if (renderedStack.getItem() instanceof DaggerCore) {
+            MeleePose dash = DaggerDashAnimation.sample(entity, partialTicks);
+            if (dash != null) {
+                states.remove(entity);
+                return dash;
+            }
+        }
         MeleePose canceledPose = GreatswordSlamAnimation.takeCanceledPoseForAttack(entity);
         if (canceledPose == null) canceledPose = LanceRushAnimation.takeCanceledPoseForAttack(entity);
         if (canceledPose != null) states.put(entity, new SwingState(renderedStack.getItem(), slot, canceledPose));

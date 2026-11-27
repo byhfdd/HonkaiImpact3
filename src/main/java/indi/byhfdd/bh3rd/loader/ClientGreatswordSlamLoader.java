@@ -20,7 +20,11 @@ import indi.byhfdd.bh3rd.network.ClientPacket;
 import indi.byhfdd.bh3rd.network.GreatswordSlamNetwork;
 import indi.byhfdd.bh3rd.weapon.SwordCore;
 import indi.byhfdd.bh3rd.weapon.HammerCore;
+import indi.byhfdd.bh3rd.weapon.DaggerCore;
+import indi.byhfdd.bh3rd.weapon.BowCore;
 import indi.byhfdd.bh3rd.weapon.KatanaCore;
+import indi.byhfdd.bh3rd.weapon.SickleCore;
+import indi.byhfdd.bh3rd.network.RangedSkillNetwork;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.resources.I18n;
@@ -187,6 +191,18 @@ public final class ClientGreatswordSlamLoader {
             ItemStack held = mc.thePlayer.getHeldItem();
             if (held != null && held.getItem() instanceof KatanaCore) {
                 ClientKatanaEnchantLoader.toggle();
+                return;
+            }
+            if (held != null && held.getItem() instanceof DaggerCore) {
+                ClientDaggerDashLoader.toggle();
+                return;
+            }
+            if (held != null && held.getItem() instanceof BowCore) {
+                ClientRangedSkillLoader.cast(RangedSkillNetwork.BOW);
+                return;
+            }
+            if (held != null && held.getItem() instanceof SickleCore) {
+                ClientRangedSkillLoader.cast(RangedSkillNetwork.SCYTHE);
                 return;
             }
             byte kind = skill(held);

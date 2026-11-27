@@ -58,31 +58,37 @@ public class ItemLoader {
     // 金币
     public static final GoldCore GoldBox = new GoldCore("GoldBox", 14000);
     // 唱片
-    public static final DiscCore Reburn = new DiscCore("Reburn");
-    public static final DiscCore Befall = new DiscCore("Befall");
-    public static final DiscCore DualEgo = new DiscCore("DualEgo");
-    public static final DiscCore Cyberangel = new DiscCore("Cyberangel");
-    public static final DiscCore IRAS17514 = new DiscCore("IRAS17514");
-    public static final DiscCore MoonHalo = new DiscCore("MoonHalo");
-    public static final DiscCore Nightglow = new DiscCore("Nightglow");
-    public static final DiscCore Regression = new DiscCore("Regression");
-    public static final DiscCore Rubia = new DiscCore("Rubia");
-    public static final DiscCore Starfall = new DiscCore("Starfall");
-    public static final DiscCore TruE = new DiscCore("TruE");
-    public static final DiscCore DaCapo = new DiscCore("DaCapo");
-    public static final DiscCore BCY = new DiscCore("BCY");
-    public static final DiscCore BHSJDGJ = new DiscCore("BHSJDGJ");
-    public static final DiscCore GirlInside = new DiscCore("GirlInside");
-    public static final DiscCore Oaths = new DiscCore("Oaths");
-    public static final DiscCore LZ = new DiscCore("LZ");
-    public static final DiscCore XYNXSZR = new DiscCore("XYNXSZR");
-    public static final DiscCore WLZJ = new DiscCore("WLZJ");
-    public static final DiscCore ReOracle = new DiscCore("ReOracle");
-    public static final DiscCore QYX = new DiscCore("QYX");
-    public static final DiscCore QNZY = new DiscCore("QNZY");
-    public static final DiscCore ZCFZQ = new DiscCore("ZCFZQ");
-    public static final DiscCore NoCeiling = new DiscCore("NoCeiling");
-    public static final DiscCore MFXJDYY = new DiscCore("MFXJDYY");
+    public static final DiscCore Reburn = registerDisc("Reburn");
+    public static final DiscCore Befall = registerDisc("Befall");
+    public static final DiscCore DualEgo = registerDisc("DualEgo");
+    public static final DiscCore Cyberangel = registerDisc("Cyberangel");
+    public static final DiscCore IRAS17514 = registerDisc("IRAS17514");
+    public static final DiscCore MoonHalo = registerDisc("MoonHalo");
+    public static final DiscCore Nightglow = registerDisc("Nightglow");
+    public static final DiscCore Regression = registerDisc("Regression");
+    public static final DiscCore Rubia = registerDisc("Rubia");
+    public static final DiscCore Starfall = registerDisc("Starfall");
+    public static final DiscCore TruE = registerDisc("TruE");
+    public static final DiscCore DaCapo = registerDisc("DaCapo");
+    public static final DiscCore BCY = registerDisc("BCY");
+    public static final DiscCore BHSJDGJ = registerDisc("BHSJDGJ");
+    public static final DiscCore GirlInside = registerDisc("GirlInside");
+    public static final DiscCore Oaths = registerDisc("Oaths");
+    public static final DiscCore LZ = registerDisc("LZ");
+    public static final DiscCore XYNXSZR = registerDisc("XYNXSZR");
+    public static final DiscCore WLZJ = registerDisc("WLZJ");
+    public static final DiscCore ReOracle = registerDisc("ReOracle");
+    public static final DiscCore QYX = registerDisc("QYX");
+    public static final DiscCore QNZY = registerDisc("QNZY");
+    public static final DiscCore ZCFZQ = registerDisc("ZCFZQ");
+    public static final DiscCore NoCeiling = registerDisc("NoCeiling");
+    public static final DiscCore MFXJDYY = registerDisc("MFXJDYY");
+
+    private static DiscCore registerDisc(String name) {
+        DiscCore disc = new DiscCore(name);
+        GameRegistry.registerItem(disc, name, "bh3rd");
+        return disc;
+    }
 
     // 圣痕
     // 物理
