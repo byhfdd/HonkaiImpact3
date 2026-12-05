@@ -16,6 +16,7 @@ import indi.byhfdd.bh3rd.combat.GreatswordSlamSequence;
 import indi.byhfdd.bh3rd.combat.MeleeAttackRules;
 import indi.byhfdd.bh3rd.combat.LanceRushSequence;
 import indi.byhfdd.bh3rd.combat.LanceRushStrike;
+import indi.byhfdd.bh3rd.combat.WeaponSkillCareer;
 import indi.byhfdd.bh3rd.network.ClientPacket;
 import indi.byhfdd.bh3rd.network.GreatswordSlamNetwork;
 import indi.byhfdd.bh3rd.weapon.SwordCore;
@@ -33,11 +34,13 @@ import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.world.World;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.common.MinecraftForge;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
+import project.studio.manametalmod.core.CareerCore;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -123,6 +126,7 @@ public final class ClientGreatswordSlamLoader {
         input();
         if (active && (!validScreen(mc) || mc.thePlayer.inventory.currentItem != slot
             || mc.thePlayer.getHeldItem() != weapon || !mc.thePlayer.isEntityAlive()
+            || !WeaponSkillCareer.matches(mc.thePlayer)
             || ticks - lastResponse > GreatswordSlamSequence.MAX_CHARGE_TICKS + 40)) {
             GreatswordSlamNetwork.control(GreatswordSlamNetwork.CANCEL, slot, sequence);
             animate(mc.thePlayer, selectedSkill, GreatswordSlamNetwork.CANCEL, mc.thePlayer.rotationYaw);
@@ -189,6 +193,13 @@ public final class ClientGreatswordSlamLoader {
         if (!validScreen(mc)) return;
         if (down && !active) {
             ItemStack held = mc.thePlayer.getHeldItem();
+            CareerCore career = WeaponSkillCareer.required(held);
+            if (career == null) return;
+            if (!WeaponSkillCareer.matches(mc.thePlayer)) {
+                mc.thePlayer.addChatMessage(new ChatComponentTranslation("skill.bh3rd.career_required",
+                    new ChatComponentTranslation("career.enum.name." + career.name())));
+                return;
+            }
             if (held != null && held.getItem() instanceof KatanaCore) {
                 ClientKatanaEnchantLoader.toggle();
                 return;
@@ -349,7 +360,7 @@ public final class ClientGreatswordSlamLoader {
             || mc.gameSettings.hideGUI) return;
         ItemStack held = mc.thePlayer.getHeldItem();
         byte kind = skill(held);
-        if (kind < 0) return;
+        if (kind < 0 || !WeaponSkillCareer.matches(mc.thePlayer)) return;
         String prefix = kind == GreatswordSlamNetwork.LANCE ? "skill.bh3rd.lance." : "skill.bh3rd.slam.";
         int x = event.resolution.getScaledWidth() / 2;
         int y = event.resolution.getScaledHeight() / 2 + 35;

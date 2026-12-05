@@ -19,8 +19,6 @@ import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import project.studio.manametalmod.MMM;
-import project.studio.manametalmod.card.UseWeaponResult;
-import project.studio.manametalmod.entity.nbt.ManaMetalModRoot;
 
 import java.util.Iterator;
 import java.util.Map;
@@ -102,7 +100,7 @@ public final class GreatswordSlam {
         Iterator<Map.Entry<UUID, Session>> iterator = SESSIONS.entrySet().iterator();
         while (iterator.hasNext()) {
             Session session = iterator.next().getValue();
-            if (!session.isCurrent() || !MMM.canUpdate(session.player)
+            if (!session.isCurrent() || !MMM.canUpdate(session.player) || !WeaponSkillCareer.canUse(session.player)
                 || (!session.struck && !MeleeAttackRules.canAttack(session.player))) {
                 iterator.remove();
                 send(session, GreatswordSlamNetwork.CANCEL);
@@ -148,7 +146,7 @@ public final class GreatswordSlam {
                 || !player.onGround || player.openContainer != player.inventoryContainer || player.isUsingItem()
                 || message.slot != player.inventory.currentItem || held == null || !(held.getItem() instanceof SwordCore)
                 || !Float.isFinite(player.rotationYaw) || !MMM.canUpdate(player)
-                || !MeleeAttackRules.canAttack(player) || !canUseWeapon(player)) {
+                || !MeleeAttackRules.canAttack(player) || !WeaponSkillCareer.canUse(player)) {
                 GreatswordSlamNetwork.reply(player,
                     new StateMessage(player, GreatswordSlamNetwork.CANCEL, message.sequence, player.rotationYaw, remaining(player)));
                 return;
@@ -166,7 +164,7 @@ public final class GreatswordSlam {
                 }
             } else if (current.sequence.phase() == GreatswordSlamSequence.CHARGING) {
                 if (!current.isCurrent() || !MeleeAttackRules.canAttack(player) || !MMM.canUpdate(player)
-                    || !Float.isFinite(player.rotationYaw)
+                    || !Float.isFinite(player.rotationYaw) || !WeaponSkillCareer.canUse(player)
                     || !current.sequence.release(clock)) {
                     SESSIONS.remove(player.getUniqueID());
                     send(current, GreatswordSlamNetwork.CANCEL);
@@ -188,11 +186,6 @@ public final class GreatswordSlam {
     private void send(Session session, byte phase) {
         if (session.player.worldObj != session.world) return;
         GreatswordSlamNetwork.broadcast(new StateMessage(session.player, phase, session.id, session.yaw, remaining(session.player)));
-    }
-
-    private static boolean canUseWeapon(EntityPlayer player) {
-        ManaMetalModRoot root = MMM.getEntityNBT(player);
-        return root != null && root.carrer != null && MMM.playerCanUseWeapon(player, root) == UseWeaponResult.success;
     }
 
     private static final class Session {

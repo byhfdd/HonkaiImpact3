@@ -11,8 +11,6 @@ import net.minecraftforge.common.util.FakePlayer;
 import project.studio.manametalmod.MMM;
 import project.studio.manametalmod.battle.AttackType;
 import project.studio.manametalmod.battle.EntityDamageSourceElement;
-import project.studio.manametalmod.card.UseWeaponResult;
-import project.studio.manametalmod.core.CareerCore;
 import project.studio.manametalmod.entity.nbt.ManaMetalModRoot;
 import project.studio.manametalmod.magic.ManaElements;
 import project.studio.manametalmod.manor.ManorPermission;
@@ -40,9 +38,7 @@ public final class DaggerDashDamage {
         ItemStack held = player.getHeldItem();
         if (held == null || !(held.getItem() instanceof DaggerCore)) return null;
         ManaMetalModRoot root = MMM.getEntityNBT(player);
-        if (root == null || root.carrer == null || CareerCore.getPlayerCarrer(root) != CareerCore.Assassin
-            || MMM.playerCanUseWeapon(player, root) != UseWeaponResult.success) return null;
-        return root;
+        return WeaponSkillCareer.canUse(player, root) ? root : null;
     }
 
     public static boolean canHit(EntityPlayer player, EntityLivingBase target) {

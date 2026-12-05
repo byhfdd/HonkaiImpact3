@@ -12,8 +12,6 @@ import net.minecraft.network.play.server.S12PacketEntityVelocity;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.FakePlayer;
 import project.studio.manametalmod.MMM;
-import project.studio.manametalmod.card.UseWeaponResult;
-import project.studio.manametalmod.entity.nbt.ManaMetalModRoot;
 import project.studio.manametalmod.manor.ManorPermission;
 import project.studio.manametalmod.manor.ManorPermissionType;
 import project.studio.manametalmod.potion.PotionEffectM3;
@@ -165,8 +163,7 @@ public final class LanceRush {
     private static boolean canAct(EntityPlayerMP player) {
         if (!MMM.canUpdate(player) || PotionEffectM3.isPotion(player, PotionM3.potionPlayerDef)
             || !ManorPermission.playerHasManorPermission(player, ManorPermissionType.DAMAGE_ENTITY)) return false;
-        ManaMetalModRoot root = MMM.getEntityNBT(player);
-        return root != null && root.carrer != null && MMM.playerCanUseWeapon(player, root) == UseWeaponResult.success;
+        return WeaponSkillCareer.canUse(player);
     }
 
     private static final class Session {

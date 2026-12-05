@@ -25,8 +25,6 @@ import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import project.studio.manametalmod.MMM;
 import project.studio.manametalmod.api.IFriendly;
 import project.studio.manametalmod.battle.EntityDamageSourceElement;
-import project.studio.manametalmod.card.UseWeaponResult;
-import project.studio.manametalmod.entity.nbt.ManaMetalModRoot;
 import project.studio.manametalmod.manor.ManorPermission;
 import project.studio.manametalmod.manor.ManorPermissionType;
 import project.studio.manametalmod.mob.EntityArrowBase;
@@ -64,7 +62,7 @@ public final class BowBloom {
         clock = now;
         for (Iterator<Session> users = ARMED.values().iterator(); users.hasNext();) {
             Session session = users.next();
-            if (session.isCurrent() && now < session.expires) continue;
+            if (session.isCurrent() && now < session.expires && WeaponSkillCareer.canUse(session.player)) continue;
             users.remove();
             startCooldown(session);
             if (ServerPlayers.isOnline(session.player)) sync(session.player);
@@ -106,8 +104,7 @@ public final class BowBloom {
             || player.inventory.getItemStack() != null) return false;
         ItemStack held = player.getHeldItem();
         if (held == null || !(held.getItem() instanceof BowCore)) return false;
-        ManaMetalModRoot data = MMM.getEntityNBT(player);
-        return data != null && data.carrer != null && MMM.playerCanUseWeapon(player, data) == UseWeaponResult.success;
+        return WeaponSkillCareer.canUse(player);
     }
 
     static boolean canDamage(EntityPlayerMP player) {

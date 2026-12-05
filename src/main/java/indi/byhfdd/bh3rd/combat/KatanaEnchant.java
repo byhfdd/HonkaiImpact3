@@ -20,9 +20,6 @@ import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import project.studio.manametalmod.MMM;
-import project.studio.manametalmod.card.UseWeaponResult;
-import project.studio.manametalmod.core.CareerCore;
-import project.studio.manametalmod.entity.nbt.ManaMetalModRoot;
 import project.studio.manametalmod.manor.ManorPermission;
 import project.studio.manametalmod.manor.ManorPermissionType;
 import project.studio.manametalmod.potion.PotionEffectM3;
@@ -89,9 +86,7 @@ public final class KatanaEnchant {
             || !ManorPermission.playerHasManorPermission(player, ManorPermissionType.DAMAGE_ENTITY)) return false;
         ItemStack held = player.getHeldItem();
         if (held == null || !(held.getItem() instanceof KatanaCore)) return false;
-        ManaMetalModRoot root = MMM.getEntityNBT(player);
-        return root != null && root.carrer != null && CareerCore.getPlayerCarrer(root) == CareerCore.Samurai
-            && MMM.playerCanUseWeapon(player, root) == UseWeaponResult.success;
+        return WeaponSkillCareer.canUse(player);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)

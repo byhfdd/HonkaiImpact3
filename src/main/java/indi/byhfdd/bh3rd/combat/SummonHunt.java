@@ -17,8 +17,6 @@ import project.studio.manametalmod.MMM;
 import project.studio.manametalmod.api.IFriendly;
 import project.studio.manametalmod.battle.AttackType;
 import project.studio.manametalmod.battle.EntityDamageSourceElement;
-import project.studio.manametalmod.card.UseWeaponResult;
-import project.studio.manametalmod.core.CareerCore;
 import project.studio.manametalmod.entity.nbt.ManaMetalModRoot;
 import project.studio.manametalmod.magic.ManaElements;
 import project.studio.manametalmod.manor.ManorPermission;
@@ -67,9 +65,8 @@ public final class SummonHunt {
 
         ItemStack stack = caster.getHeldItem();
         ManaMetalModRoot root = MMM.getEntityNBT(caster);
-        if (stack == null || !(stack.getItem() instanceof SickleCore) || root == null || root.carrer == null
-            || root.mana == null || CareerCore.getPlayerCarrer(root) != CareerCore.Summoner
-            || MMM.playerCanUseWeapon(caster, root) != UseWeaponResult.success) return;
+        if (stack == null || !(stack.getItem() instanceof SickleCore) || root == null
+            || root.mana == null || !WeaponSkillCareer.canUse(caster, root)) return;
         SickleCore sickle = (SickleCore) stack.getItem();
         EntityLivingBase target = selectTarget(caster);
         if (target == null) {
@@ -256,7 +253,8 @@ public final class SummonHunt {
 
         boolean valid() {
             return caster.worldObj == world && caster.inventory.currentItem == slot && caster.getHeldItem() == stack
-                && canAct(caster) && caster.getDistanceSqToEntity(target) <= TARGET_RANGE * TARGET_RANGE
+                && canAct(caster) && WeaponSkillCareer.canUse(caster)
+                && caster.getDistanceSqToEntity(target) <= TARGET_RANGE * TARGET_RANGE
                 && canTarget(caster, target);
         }
 

@@ -9,6 +9,7 @@ import cpw.mods.fml.relauncher.SideOnly;
 import indi.byhfdd.bh3rd.client.effect.RangedSkillEffects;
 import indi.byhfdd.bh3rd.combat.BowBloom;
 import indi.byhfdd.bh3rd.combat.SummonHunt;
+import indi.byhfdd.bh3rd.combat.WeaponSkillCareer;
 import indi.byhfdd.bh3rd.network.ClientPacket;
 import indi.byhfdd.bh3rd.network.RangedSkillNetwork;
 import indi.byhfdd.bh3rd.weapon.BowCore;
@@ -99,6 +100,7 @@ public final class ClientRangedSkillLoader {
         if (held.getItem() instanceof BowCore) view = bow;
         else if (held.getItem() instanceof SickleCore) view = scythe;
         else return;
+        if (!WeaponSkillCareer.matches(mc.thePlayer)) return;
 
         int active = view.slot == mc.thePlayer.inventory.currentItem ? view.activeUntil - tick : 0;
         int cooldown = view.cooldownUntil - tick;

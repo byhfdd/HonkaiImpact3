@@ -443,6 +443,7 @@ message.bh3rd.moon.welcome=欢迎来到新亚特拉。北侧是基地设备，�
 message.bh3rd.moon.returned=空间传输完成，已返回安全位置。
 key.categories.bh3rd=崩坏3rd
 key.bh3rd.slam=武器 SA
+skill.bh3rd.career_required=需要%s职业才能使用这个武器技能。
 skill.bh3rd.slam.tooltip=SA · 裂地重斩：蓄力下劈，前方范围10倍物理伤害，可暴击
 skill.bh3rd.slam.hint=[%s] 蓄力 · 裂地重斩
 skill.bh3rd.slam.charging=蓄力 · 裂地重斩

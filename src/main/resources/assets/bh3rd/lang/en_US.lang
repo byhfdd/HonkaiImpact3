@@ -146,6 +146,7 @@ message.bh3rd.moon.welcome=Welcome to New Atra. Facilities are north; follow the
 message.bh3rd.moon.returned=Space transfer complete. You have returned to a safe position.
 key.categories.bh3rd=Honkai Impact 3
 key.bh3rd.slam=Weapon SA
+skill.bh3rd.career_required=This weapon skill requires the %s class.
 skill.bh3rd.slam.tooltip=SA - Earthshatter: charged frontal slam, 10x physical damage, can critically strike
 skill.bh3rd.slam.hint=[%s] Charge Earthshatter
 skill.bh3rd.slam.charging=Charging Earthshatter

@@ -11,6 +11,7 @@ import cpw.mods.fml.relauncher.SideOnly;
 import indi.byhfdd.bh3rd.client.effect.RenderKatanaSlash;
 import indi.byhfdd.bh3rd.combat.EntityKatanaSlash;
 import indi.byhfdd.bh3rd.combat.KatanaEnchant;
+import indi.byhfdd.bh3rd.combat.WeaponSkillCareer;
 import indi.byhfdd.bh3rd.combat.KatanaEnchantSequence;
 import indi.byhfdd.bh3rd.network.ClientPacket;
 import indi.byhfdd.bh3rd.network.KatanaEnchantNetwork;
@@ -159,7 +160,7 @@ public final class ClientKatanaEnchantLoader {
         if (event.type != RenderGameOverlayEvent.ElementType.ALL || mc.thePlayer == null || mc.currentScreen != null
             || mc.gameSettings.hideGUI) return;
         ItemStack held = mc.thePlayer.getHeldItem();
-        if (held == null || !(held.getItem() instanceof KatanaCore)) return;
+        if (held == null || !(held.getItem() instanceof KatanaCore) || !WeaponSkillCareer.matches(mc.thePlayer)) return;
         boolean active = KatanaEnchant.isEnchanted(mc.thePlayer);
         boolean cooling = !active && ticks < cooldownUntil;
         String key = ClientGreatswordSlamLoader.skillKeyName();

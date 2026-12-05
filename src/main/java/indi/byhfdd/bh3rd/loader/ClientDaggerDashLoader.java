@@ -12,6 +12,7 @@ import indi.byhfdd.bh3rd.client.animation.DaggerDashAnimation;
 import indi.byhfdd.bh3rd.client.effect.DaggerDashEffects;
 import indi.byhfdd.bh3rd.combat.DaggerDash;
 import indi.byhfdd.bh3rd.combat.GreatswordSlam;
+import indi.byhfdd.bh3rd.combat.WeaponSkillCareer;
 import indi.byhfdd.bh3rd.network.ClientPacket;
 import indi.byhfdd.bh3rd.network.DaggerDashNetwork;
 import indi.byhfdd.bh3rd.weapon.DaggerCore;
@@ -139,7 +140,7 @@ public final class ClientDaggerDashLoader {
     public void onHud(RenderGameOverlayEvent.Post event) {
         Minecraft mc = Minecraft.getMinecraft();
         if (event.type != RenderGameOverlayEvent.ElementType.ALL || mc.currentScreen != null || mc.gameSettings.hideGUI
-            || !holdsDagger(mc.thePlayer)) return;
+            || !holdsDagger(mc.thePlayer) || !WeaponSkillCareer.matches(mc.thePlayer)) return;
         boolean active = isActive(mc.thePlayer);
         boolean cooling = !active && ticks < cooldownUntil;
         String text = active ? I18n.format("skill.bh3rd.dagger.active", seconds(activeUntil - ticks))
@@ -162,7 +163,7 @@ public final class ClientDaggerDashLoader {
         if (actor == null || actor != player || !actor.isEntityAlive() || activeWeapon == null
             || ticks >= activeUntil || actor.inventory.currentItem != slot) return false;
         ItemStack held = actor.getHeldItem();
-        return held != null && held.getItem() == activeWeapon;
+        return held != null && held.getItem() == activeWeapon && WeaponSkillCareer.matches(actor);
     }
 
     private static boolean holdsDagger(EntityPlayer player) {
