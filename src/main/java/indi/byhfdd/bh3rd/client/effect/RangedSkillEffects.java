@@ -57,7 +57,7 @@ public final class RangedSkillEffects {
         Minecraft minecraft = Minecraft.getMinecraft();
         Entity camera = minecraft.renderViewEntity;
         if (world == null || world != minecraft.theWorld || !world.isRemote || camera == null
-            || kind < RangedSkillNetwork.BOW_LAUNCH || kind > RangedSkillNetwork.SCYTHE_CUT) return;
+            || kind < RangedSkillNetwork.BOW_LAUNCH || kind > RangedSkillNetwork.BOW_RICOCHET) return;
         Point start = new Point(sx, sy, sz);
         Point end = new Point(ex, ey, ez);
         if (!start.finite() || !end.finite() || start.distanceSquared(end) > 64 * 64
@@ -136,6 +136,7 @@ public final class RangedSkillEffects {
         if (age < 0) return;
         switch (effect.kind) {
             case RangedSkillNetwork.BOW_LAUNCH:
+            case RangedSkillNetwork.BOW_RICOCHET:
                 drawArrow(effect, camera, age, partial, detail);
                 break;
             case RangedSkillNetwork.BOW_BLOOM:
@@ -166,8 +167,9 @@ public final class RangedSkillEffects {
 
     private void drawArrow(Effect effect, Point camera, double age, double partial, int detail) {
         ArrowTrail trail = effect.arrow;
+        boolean ricochet = effect.kind == RangedSkillNetwork.BOW_RICOCHET;
         Point direction = effect.end.minus(effect.start).unit(FORWARD);
-        if (age < 4) {
+        if (!ricochet && age < 4) {
             float fade = fade(age, 4);
             Point pivot = effect.start.plus(direction.scaled(1.15 + age * .20));
             Point right = horizontalSide(direction);
@@ -196,6 +198,12 @@ public final class RangedSkillEffects {
                 continue;
             }
             float opacity = life * index / segments;
+            if (ricochet) {
+                ribbon(old, next, camera, .07, ROSE, opacity * .75F, opacity * .3F);
+                ribbon(old, next, camera, .018, PEARL, opacity, opacity * .55F);
+                old = next;
+                continue;
+            }
             ribbon(old, next, camera, .025 + .045 * opacity, FROST, opacity * .69F, opacity * .45F);
             ribbon(old, next, camera, .01 + .014 * opacity, AQUA, opacity * .86F, opacity * .68F);
             ribbon(old, next, camera, .007, PEARL, opacity, opacity * .85F);
@@ -458,7 +466,8 @@ public final class RangedSkillEffects {
             this.end = end;
             aim = end;
             seed = (started * .71 + start.x * .23 + end.z * .36) % TAU;
-            arrow = kind == RangedSkillNetwork.BOW_LAUNCH ? new ArrowTrail(start, entityId, started) : null;
+            arrow = kind == RangedSkillNetwork.BOW_LAUNCH || kind == RangedSkillNetwork.BOW_RICOCHET
+                ? new ArrowTrail(start, entityId, started) : null;
         }
 
         private boolean near(Point point) {

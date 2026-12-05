@@ -24,6 +24,7 @@ public final class RangedSkillNetwork {
     public static final int SCYTHE_FINISH = 5;
     public static final int BOW_BURST = 6;
     public static final int SCYTHE_CUT = 7;
+    public static final int BOW_RICOCHET = 8;
 
     private static final double EFFECT_RANGE = 56;
     private static final ServerCommandQueue<EntityPlayerMP, Cast> COMMANDS = new ServerCommandQueue<>(128, 4);
@@ -149,7 +150,7 @@ public final class RangedSkillNetwork {
 
         private boolean valid() {
             double dx = ex - sx, dy = ey - sy, dz = ez - sz;
-            return kind >= BOW_LAUNCH && kind <= SCYTHE_CUT && entityId >= -1
+            return kind >= BOW_LAUNCH && kind <= BOW_RICOCHET && entityId >= -1
                 && Double.isFinite(sx) && Double.isFinite(sy) && Double.isFinite(sz)
                 && dx * dx + dy * dy + dz * dz <= 64 * 64;
         }

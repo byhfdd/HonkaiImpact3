@@ -25,8 +25,8 @@ import net.minecraft.world.World;
 public final class EntityKatanaSlash extends Entity implements IEntityAdditionalSpawnData {
 
     public static final double SPEED = 1.1D;
-    public static final double RANGE = 24.0D;
-    public static final int MAX_AGE = 28;
+    public static final double RANGE = 30.0D;
+    public static final int MAX_AGE = (int) Math.ceil(RANGE / SPEED) + 2;
     public static final double HIT_RADIUS = .75D;
     private EntityPlayerMP owner;
     private ItemStack weapon;

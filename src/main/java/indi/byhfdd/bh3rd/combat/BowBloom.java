@@ -14,7 +14,6 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
@@ -25,41 +24,30 @@ import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import project.studio.manametalmod.MMM;
 import project.studio.manametalmod.api.IFriendly;
-import project.studio.manametalmod.battle.AttackType;
 import project.studio.manametalmod.battle.EntityDamageSourceElement;
-import project.studio.manametalmod.battle.WeaponType;
 import project.studio.manametalmod.card.UseWeaponResult;
 import project.studio.manametalmod.entity.nbt.ManaMetalModRoot;
-import project.studio.manametalmod.magic.ManaElements;
 import project.studio.manametalmod.manor.ManorPermission;
 import project.studio.manametalmod.manor.ManorPermissionType;
 import project.studio.manametalmod.mob.EntityArrowBase;
 import project.studio.manametalmod.potion.PotionEffectM3;
 import project.studio.manametalmod.potion.PotionM3;
 import project.studio.manametalmod.spell.ISummoner;
-import project.studio.manametalmod.spell.SpellType;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Enhances fully drawn bow releases during the skill window and resolves their bursts on the server. */
+/** Enhances fully drawn bow releases during the skill window. */
 public final class BowBloom {
 
     public static final int DRAW_TICKS = 20;
     public static final int ACTIVE_TICKS = 120;
     public static final int COOLDOWN_TICKS = 280;
-    private static final int BURST_DELAY = 6;
-    private static final int MAX_TARGETS = 4;
-    private static final double BURST_RADIUS = 3;
     private static final float IMPACT_MULTIPLIER = 3;
     private static final Map<UUID, Session> ARMED = new HashMap<>();
     private static final Map<UUID, Long> READY_AT = new HashMap<>();
-    private static final List<Burst> BURSTS = new ArrayList<>();
     private static final ThreadLocal<Release> RELEASE = new ThreadLocal<>();
     private static final ThreadLocal<BloomArrow> UPDATING_ARROW = new ThreadLocal<>();
     private static long clock;
@@ -82,12 +70,6 @@ public final class BowBloom {
             if (ServerPlayers.isOnline(session.player)) sync(session.player);
         }
         READY_AT.values().removeIf(ready -> ready <= now);
-        for (Iterator<Burst> bursts = BURSTS.iterator(); bursts.hasNext();) {
-            Burst burst = bursts.next();
-            if (now < burst.due) continue;
-            bursts.remove();
-            burst.fire();
-        }
     }
 
     public static void sync(EntityPlayerMP player) {
@@ -101,14 +83,12 @@ public final class BowBloom {
     public static void interrupt(EntityPlayerMP player) {
         Session session = ARMED.remove(player.getUniqueID());
         if (session != null) startCooldown(session);
-        BURSTS.removeIf(burst -> burst.owner == player);
     }
 
     public static void reset() {
         clock = 0;
         ARMED.clear();
         READY_AT.clear();
-        BURSTS.clear();
         RELEASE.remove();
         UPDATING_ARROW.remove();
     }
@@ -130,7 +110,7 @@ public final class BowBloom {
         return data != null && data.carrer != null && MMM.playerCanUseWeapon(player, data) == UseWeaponResult.success;
     }
 
-    private static boolean canDamage(EntityPlayerMP player) {
+    static boolean canDamage(EntityPlayerMP player) {
         return !(player instanceof FakePlayer) && ServerPlayers.isOnline(player) && MMM.canUpdate(player)
             && !PotionEffectM3.isPotion(player, PotionM3.potionPlayerDef)
             && ManorPermission.playerHasManorPermission(player, ManorPermissionType.DAMAGE_ENTITY);
@@ -181,7 +161,7 @@ public final class BowBloom {
         else damage.setAttackPercentage(damage.attack_percentage * IMPACT_MULTIPLIER);
     }
 
-    private static boolean canHit(EntityPlayerMP owner, EntityLivingBase target) {
+    static boolean canHit(EntityPlayerMP owner, EntityLivingBase target) {
         if (!KatanaSlashDamage.canHit(owner, target) || target instanceof IFriendly) return false;
         if (target instanceof IEntityOwnable
             && owner.getUniqueID().toString().equals(((IEntityOwnable) target).func_152113_b())) return false;
@@ -235,67 +215,8 @@ public final class BowBloom {
         }
     }
 
-    private static final class Burst {
-        final EntityPlayerMP owner;
-        final World world;
-        final UUID primary;
-        final Vec3 center;
-        final Vec3 incoming;
-        final float baseDamage;
-        final ManaElements element;
-        final SpellType spell;
-        final WeaponType weapon;
-        final long due = clock + BURST_DELAY;
-
-        Burst(BloomArrow arrow, EntityLivingBase primary, Vec3 center, Vec3 incoming) {
-            owner = arrow.owner;
-            world = arrow.worldObj;
-            this.primary = primary.getUniqueID();
-            this.center = center;
-            this.incoming = incoming;
-            // The direct ManaMetal arrow rounds this same base down before its native damage multipliers.
-            baseDamage = (int) arrow.getDamage();
-            element = arrow.elements;
-            spell = arrow.spelltype;
-            weapon = arrow.weapon;
-        }
-
-        void fire() {
-            if (owner.worldObj != world || !canDamage(owner)) return;
-            AxisAlignedBB area = AxisAlignedBB.getBoundingBox(center.xCoord, center.yCoord, center.zCoord,
-                center.xCoord, center.yCoord, center.zCoord).expand(BURST_RADIUS, BURST_RADIUS, BURST_RADIUS);
-            List<EntityLivingBase> targets = new ArrayList<>();
-            for (Object entity : world.getEntitiesWithinAABB(EntityLivingBase.class, area)) {
-                EntityLivingBase target = (EntityLivingBase) entity;
-                if (!primary.equals(target.getUniqueID()) && canHit(owner, target)
-                    && distanceSquared(target) <= BURST_RADIUS * BURST_RADIUS) targets.add(target);
-            }
-            targets.sort(Comparator.comparingDouble(this::distanceSquared));
-            int strikes = 0;
-            for (EntityLivingBase target : targets) {
-                Vec3 destination = Vec3.createVectorHelper(target.posX, middleY(target), target.posZ);
-                Vec3 origin = Vec3.createVectorHelper(center.xCoord, center.yCoord, center.zCoord);
-                if (!target.isEntityAlive() || world.rayTraceBlocks(origin, destination) != null) continue;
-                target.attackEntityFrom(AttackType.getDamage(owner, element, spell, weapon, false, true), baseDamage);
-                if (++strikes == MAX_TARGETS) break;
-            }
-            world.playSoundEffect(center.xCoord, center.yCoord, center.zCoord, "dig.glass", .65F, 1.55F);
-            world.playSoundEffect(center.xCoord, center.yCoord, center.zCoord, "note.harp", .70F, 1.3F);
-            impactEffect(owner, RangedSkillNetwork.BOW_BURST, center, incoming);
-        }
-
-        private double distanceSquared(EntityLivingBase target) {
-            return center.squareDistanceTo(target.posX, middleY(target), target.posZ);
-        }
-    }
-
     private static double middleY(EntityLivingBase entity) {
         return (entity.boundingBox.minY + entity.boundingBox.maxY) * .5;
-    }
-
-    private static void impactEffect(EntityPlayerMP owner, int kind, Vec3 center, Vec3 incoming) {
-        RangedSkillNetwork.effect(owner, kind, center.xCoord - incoming.xCoord, center.yCoord - incoming.yCoord,
-            center.zCoord - incoming.zCoord, center.xCoord, center.yCoord, center.zCoord, -1);
     }
 
     /** This native arrow variant changes the direct hit multiplier and reports the exact native hit callbacks. */
@@ -379,22 +300,29 @@ public final class BowBloom {
                 Vec3 to = from.addVector(motionX, motionY, motionZ);
                 MovingObjectPosition contact = target.boundingBox.expand(.3, .3, .3).calculateIntercept(from, to);
                 Vec3 center = contact == null ? Vec3.createVectorHelper(target.posX, middleY(target), target.posZ) : contact.hitVec;
-                Vec3 incoming = incomingDirection();
-                BURSTS.add(new Burst(this, target, center, incoming));
-                impactEffect(owner, RangedSkillNetwork.BOW_BLOOM, center, incoming);
+                scatter(target, center, contact == null ? -1 : contact.sideHit, RangedSkillNetwork.BOW_BURST);
             }
             super.event_hit(target, damage, hit, amount);
         }
 
         @Override
         public void event_hit_block(MovingObjectPosition hit) {
+            if (!worldObj.isRemote && !impacted && owner != null) {
+                impacted = true;
+                scatter(null, hit.hitVec, hit.sideHit, RangedSkillNetwork.BOW_SHATTER);
+                setDead();
+            }
             super.event_hit_block(hit);
-            if (worldObj.isRemote || impacted || owner == null) return;
-            impacted = true;
-            Vec3 center = hit.hitVec;
-            worldObj.playSoundEffect(center.xCoord, center.yCoord, center.zCoord, "dig.glass", .50F, 1.7F);
-            impactEffect(owner, RangedSkillNetwork.BOW_SHATTER, center, incomingDirection());
-            setDead();
+        }
+
+        private void scatter(EntityLivingBase primary, Vec3 center, int side, int effect) {
+            Vec3 incoming = incomingDirection();
+            Vec3 normal = EntityBowRicochet.outwardNormal(side, incoming);
+            EntityBowRicochet.scatter(owner, this, primary, center, incoming, normal);
+            worldObj.playSoundEffect(center.xCoord, center.yCoord, center.zCoord, "dig.glass", .65F, 1.55F);
+            worldObj.playSoundEffect(center.xCoord, center.yCoord, center.zCoord, "note.harp", .55F, 1.3F);
+            RangedSkillNetwork.effect(owner, effect, center.xCoord + normal.xCoord, center.yCoord + normal.yCoord,
+                center.zCoord + normal.zCoord, center.xCoord, center.yCoord, center.zCoord, -1);
         }
 
         @Override

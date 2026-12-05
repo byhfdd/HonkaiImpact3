@@ -7,6 +7,7 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.common.registry.EntityRegistry;
 import indi.byhfdd.bh3rd.Main;
 import indi.byhfdd.bh3rd.combat.BowBloom;
+import indi.byhfdd.bh3rd.combat.EntityBowRicochet;
 import indi.byhfdd.bh3rd.combat.GreatswordSlam;
 import indi.byhfdd.bh3rd.combat.SummonHunt;
 import indi.byhfdd.bh3rd.network.RangedSkillNetwork;
@@ -33,6 +34,7 @@ public final class RangedSkillLoader {
         initialized = true;
         RangedSkillNetwork.init();
         EntityRegistry.registerModEntity(BowBloom.BloomArrow.class, "BowBloomArrow", 73, Main.instance, 64, 1, true);
+        EntityRegistry.registerModEntity(EntityBowRicochet.class, "BowRicochet", 74, Main.instance, 64, 1, false);
         FMLCommonHandler.instance().bus().register(INSTANCE);
         MinecraftForge.EVENT_BUS.register(new BowBloom());
     }
